@@ -200,13 +200,14 @@
   let drawnBars = false;
   // cálculos repetidos guardados até à próxima mudança de dados ou de filtros
   let MEMO = {};
+  let EDIT = null; // separador a ser personalizado
   const memo = (k, f) => (k in MEMO ? MEMO[k] : (MEMO[k] = f()));
 
   // ---------- Movimentos manuais e grupos personalizados (manuais.json no Dropbox) ----------
   const MAN_KEY = 'saldo.manuais';
   const normaliza = o => {
     o = o && typeof o === 'object' ? o : {};
-    return { versao: 1, movimentos: Array.isArray(o.movimentos) ? o.movimentos : [], grupos: o.grupos && typeof o.grupos === 'object' ? o.grupos : {}, contas: Array.isArray(o.contas) ? o.contas : [], saldos: o.saldos && typeof o.saldos === 'object' ? o.saldos : {}, capas: o.capas && typeof o.capas === 'object' ? o.capas : {}, limites: o.limites && typeof o.limites === 'object' ? o.limites : {}, regras: o.regras && typeof o.regras === 'object' ? o.regras : {}, listas: Array.isArray(o.listas) ? o.listas : [], somas: Array.isArray(o.somas) ? o.somas : [], metas: Array.isArray(o.metas) ? o.metas : [], tagsMov: o.tagsMov && typeof o.tagsMov === 'object' ? o.tagsMov : {}, fixosOff: Array.isArray(o.fixosOff) ? o.fixosOff : [] };
+    return { versao: 1, movimentos: Array.isArray(o.movimentos) ? o.movimentos : [], grupos: o.grupos && typeof o.grupos === 'object' ? o.grupos : {}, contas: Array.isArray(o.contas) ? o.contas : [], saldos: o.saldos && typeof o.saldos === 'object' ? o.saldos : {}, capas: o.capas && typeof o.capas === 'object' ? o.capas : {}, limites: o.limites && typeof o.limites === 'object' ? o.limites : {}, regras: o.regras && typeof o.regras === 'object' ? o.regras : {}, listas: Array.isArray(o.listas) ? o.listas : [], somas: Array.isArray(o.somas) ? o.somas : [], contasOcultas: Array.isArray(o.contasOcultas) ? o.contasOcultas : [], ordemContas: Array.isArray(o.ordemContas) ? o.ordemContas : [], metas: Array.isArray(o.metas) ? o.metas : [], tagsMov: o.tagsMov && typeof o.tagsMov === 'object' ? o.tagsMov : {}, fixosOff: Array.isArray(o.fixosOff) ? o.fixosOff : [] };
   };
   function migraNomes(o) {
     o.movimentos.forEach(m => { if (m) m.conta = nomeConta(m.conta); });
@@ -337,12 +338,17 @@
     for (const c of M.contas.concat(Object.keys(M.saldos))) if (!m.has(c)) m.set(c, 0);
     const ORDEM = [/^activobank$/i, /^revolut/i, /^c\.?\s*c\.?\s*activobank|activobank\s*c\.?\s*c/i, /wizink/i, /^dinheiro/i, /alimenta/i];
     const pos = c => { const i = ORDEM.findIndex(re => re.test(c)); return i < 0 ? 99 : i; };
+    const ocultas = new Set(M.contasOcultas || []), ord = M.ordemContas || [];
+    const posU = c => { const i = ord.indexOf(c); return i < 0 ? 1000 + pos(c) : i; };
     return [...m].map(([conta, calc]) => {
       const a = M.saldos[conta];
       const saldo = a ? calc + (+a.real - +a.calc) : calc;
       const lim = M.limites && M.limites[conta] != null ? +M.limites[conta] : (LIMITE_PADRAO[conta] || 0);
-      return { conta, calc, saldo, acerto: a || null, limite: lim, disponivel: saldo + lim, usado: lim > 0 ? Math.min(lim, Math.max(0, -saldo)) : 0 };
-    }).sort((a, b) => pos(a.conta) - pos(b.conta) || a.conta.localeCompare(b.conta, 'pt'));
+      return { conta, calc, saldo, acerto: a || null, limite: lim, disponivel: saldo + lim, usado: lim > 0 ? Math.min(lim, Math.max(0, -saldo)) : 0, oculta: ocultas.has(conta) };
+    }).sort((a, b) => posU(a.conta) - posU(b.conta) || a.conta.localeCompare(b.conta, 'pt'));
+  }
+  // só as contas ativas contam para os totais
+  function contasAtivas() { return memo('ativas', () => contas().filter(c => !c.oculta));
   }
 
   const set = patch => { if (('tag' in patch || 'lista' in patch) && !('multi' in patch)) patch.multi = []; Object.assign(S, patch); render(); };
@@ -648,7 +654,9 @@
     }));
   }
 
-  function drawTiles(cs) {
+  let VER_OCULTAS = false;
+  function drawTiles(todas) {
+    const cs = todas.filter(r => !r.oculta), esc = todas.filter(r => r.oculta);
     const total = d3.sum(cs, r => r.saldo), acertadas = cs.filter(r => r.acerto).length;
     $('total-contas').textContent = eur(total);
     $('ini-total-v').textContent = eur(total); $('ini-total-v').style.color = total < 0 ? 'var(--neg)' : '';
@@ -657,7 +665,7 @@
     $('total-limite').hidden = !comLim.length;
     if (comLim.length) $('total-limite').textContent = comLim.map(r => r.conta + ': ainda podes usar ' + eur(Math.max(0, r.disponivel)) + (r.usado > 0 ? ' (já usaste ' + eur(r.usado) + ' dos ' + eur(r.limite) + ' da Conta Ordenado)' : ' (Conta Ordenado por usar)')).join(' · ');
     $('total-nota').textContent = acertadas === cs.length ? 'Todas as contas acertadas com o saldo real' : acertadas ? acertadas + ' de ' + cs.length + ' contas acertadas com o saldo real' : 'Saldos calculados: toca no lápis de cada conta para pôr o saldo real';
-    $('tiles').replaceChildren(...cs.map((r, i) => {
+    const tile = (r, i) => {
       const t = el('div', 'tile' + (S.conta === r.conta ? ' on' : ''));
       const b = el('button', 'tile-main'); b.type = 'button'; b.setAttribute('aria-pressed', S.conta === r.conta);
       b.onclick = () => verConta(S.conta === r.conta ? '' : r.conta);
@@ -681,8 +689,46 @@
       e.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       e.onclick = () => abrirAcerto(r);
       t.append(b, e); return t;
+    };
+    $('tiles').replaceChildren(...cs.map(tile));
+    $('ver-ocultas').hidden = !esc.length;
+    $('ver-ocultas').textContent = VER_OCULTAS ? 'Esconder as contas escondidas' : 'Ver ' + esc.length + (esc.length === 1 ? ' conta escondida' : ' contas escondidas') + ' (não contam no total)';
+    $('tiles-ocultas').hidden = !VER_OCULTAS || !esc.length;
+    $('tiles-ocultas').replaceChildren(...esc.map((r, i) => tile(r, cs.length + i)));
+  }
+
+  $('ver-ocultas').addEventListener('click', () => { VER_OCULTAS = !VER_OCULTAS; render(); });
+  // Gerir contas: esconder, ordenar, apagar as criadas na app
+  function desenhaGc() {
+    const cs = contas(), temMov = c => S.rows.some(r => r.conta === c && !r.manual);
+    $('gc-lista').replaceChildren(...cs.map((r, i) => {
+      const row = el('div', 'gc-row'), ic = el('span', 'rq-ico', ico(r.conta)); ic.style.background = COLORS[i % COLORS.length]; aplicaCapa(ic, 'conta:' + r.conta);
+      const t = el('span', 'rq-t'); t.append(el('b', '', r.conta), el('small', '', eur(r.saldo) + (r.oculta ? ' · escondida' : '')));
+      const sw = el('input'); sw.type = 'checkbox'; sw.className = 'aj-sw'; sw.checked = !r.oculta; sw.setAttribute('aria-label', (r.oculta ? 'Mostrar ' : 'Esconder ') + r.conta);
+      sw.onchange = () => { const o = new Set(M.contasOcultas || []); sw.checked ? o.delete(r.conta) : o.add(r.conta); M.contasOcultas = [...o]; saveManuais(sw.checked ? r.conta + ' volta a contar no total' : r.conta + ' escondida'); desenhaGc(); };
+      const mover = d => { const ord = cs.map(c => c.conta), j = i + d; [ord[i], ord[j]] = [ord[j], ord[i]]; M.ordemContas = ord; saveManuais(null); desenhaGc(); };
+      const up = el('button', '', '↑'), dn = el('button', '', '↓'); up.type = dn.type = 'button'; up.disabled = i === 0; dn.disabled = i === cs.length - 1;
+      up.setAttribute('aria-label', 'Subir ' + r.conta); dn.setAttribute('aria-label', 'Descer ' + r.conta); up.onclick = () => mover(-1); dn.onclick = () => mover(1);
+      row.append(ic, t, sw, up, dn);
+      if (!temMov(r.conta)) {
+        const del = el('button', 'gc-del', '🗑'); del.type = 'button'; del.setAttribute('aria-label', 'Apagar ' + r.conta);
+        del.onclick = () => {
+          const n = (M.movimentos || []).filter(m => m.conta === r.conta).length;
+          if (!window.confirm('Apagar a conta ' + r.conta + (n ? ' e os ' + n + ' movimentos que lhe puseste?' : '?'))) return;
+          M.contas = (M.contas || []).filter(c => c !== r.conta); delete M.saldos[r.conta]; if (M.limites) delete M.limites[r.conta];
+          if (M.capas) delete M.capas['conta:' + r.conta];
+          M.movimentos = (M.movimentos || []).filter(m => m.conta !== r.conta);
+          M.contasOcultas = (M.contasOcultas || []).filter(c => c !== r.conta); M.ordemContas = (M.ordemContas || []).filter(c => c !== r.conta);
+          if (S.conta === r.conta) S.conta = '';
+          saveManuais('Conta ' + r.conta + ' apagada'); desenhaGc();
+        };
+        row.append(del);
+      }
+      return row;
     }));
   }
+  $('gerir-contas').addEventListener('click', () => { desenhaGc(); abrir('sh-contas'); });
+  $('gc-nova').addEventListener('click', () => { fechar('sh-contas'); $('nova-conta').click(); });
 
   // Tocar numa conta: a lista de movimentos mostra só essa conta
   function verConta(conta) {
@@ -993,7 +1039,7 @@
 
   // ---------- Painel: números principais ----------
   function drawKpis() {
-    const hj = hoje(), mA = hj.slice(0, 7), cs = contas();
+    const hj = hoje(), mA = hj.slice(0, 7), cs = contasAtivas();
     const total = d3.sum(cs, c => c.saldo), kp = [];
     kp.push({ l: 'Total disponível', v: eur(total), s: cs.length + ' contas', ir: () => irPara('contas') });
     const rowsM = S.rows.filter(r => r.mes === mA && r.tipo === 'Despesa' && (!S.conta || r.conta === S.conta));
@@ -1037,31 +1083,64 @@
     }));
   }
 
-  // ---------- Personalizar painel ----------
+  // ---------- Personalizar Painel e Contas (arrastar, setas, meia largura, esconder) ----------
   const BLOCOS = [['kpis', 'Números principais'], ['donut-card', 'Para onde vai o dinheiro'], ['semana-card', 'Resumo da semana'], ['ini-total', 'Total disponível'], ['previsao', 'Previsão do fim do mês'], ['rapido-card', 'Adicionar rápido'], ['resumo', 'Saldo do período'], ['fixos-card', 'Próximos pagamentos'], ['mensal', 'Receitas e despesas por mês'], ['ultimos', 'Últimos movimentos']];
-  let PAINEL = (() => { try { return JSON.parse(store.get('saldo.painel') || 'null'); } catch (e) { return null; } })();
-  const painelOrdem = () => { const o = (PAINEL && PAINEL.ordem || []).filter(id => BLOCOS.some(b => b[0] === id)); return o.concat(BLOCOS.map(b => b[0]).filter(id => !o.includes(id))); };
-  const painelOff = () => new Set(PAINEL && PAINEL.off || []);
-  function aplicaPainel() {
-    const ordem = painelOrdem(), off = painelOff();
-    ordem.forEach((id, i) => { const e = $(id); if (e) { e.style.order = String(10 + i); e.classList.toggle('bloco-off', off.has(id)); } });
+  const PAINEIS = { inicio: { chave: 'saldo.painel', blocos: BLOCOS }, contas: { chave: 'saldo.painel.contas', blocos: [['abrir-total', 'Total disponível'], ['contas-lista', 'Contas'], ['metas-card', 'Metas de poupança']] } };
+  Object.entries(PAINEIS).forEach(([tab, p]) => p.blocos.forEach(([id]) => { const e = $(id); if (e) { e.dataset.bloco = id; e.dataset.painel = tab; } }));
+  function cfgPainel(tab) {
+    const p = PAINEIS[tab]; let c; try { c = JSON.parse(store.get(p.chave) || 'null'); } catch (e) { c = null; }
+    const ids = p.blocos.map(b => b[0]), o = (c && c.ordem || []).filter(id => ids.includes(id));
+    return { ordem: o.concat(ids.filter(id => !o.includes(id))), off: new Set(c && c.off || []), meia: new Set(c && c.meia || []) };
   }
-  function guardaPainel(ordem, off) { PAINEL = { ordem, off: [...off] }; store.set('saldo.painel', JSON.stringify(PAINEL)); aplicaPainel(); desenhaPn(); }
-  function desenhaPn() {
-    const ordem = painelOrdem(), off = painelOff(), nome = id => (BLOCOS.find(b => b[0] === id) || [, id])[1];
-    $('pn-lista').replaceChildren(...ordem.map((id, i) => {
-      const row = el('div', 'pn-row'), lab = el('label'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !off.has(id); cb.className = 'aj-sw';
-      cb.onchange = () => { cb.checked ? off.delete(id) : off.add(id); guardaPainel(ordem, off); };
-      lab.append(cb, el('span', '', nome(id)));
-      const up = el('button', '', '↑'), dn = el('button', '', '↓'); up.type = dn.type = 'button'; up.disabled = i === 0; dn.disabled = i === ordem.length - 1;
-      up.setAttribute('aria-label', 'Subir ' + nome(id)); dn.setAttribute('aria-label', 'Descer ' + nome(id));
-      up.onclick = () => { const o = ordem.slice(); [o[i - 1], o[i]] = [o[i], o[i - 1]]; guardaPainel(o, off); };
-      dn.onclick = () => { const o = ordem.slice(); [o[i + 1], o[i]] = [o[i], o[i + 1]]; guardaPainel(o, off); };
-      row.append(lab, up, dn); return row;
-    }));
+  function guardaCfg(tab, c) { store.set(PAINEIS[tab].chave, JSON.stringify({ ordem: c.ordem, off: [...c.off], meia: [...c.meia] })); aplicaPainel(tab); }
+  function aplicaPainel(tab) {
+    (tab ? [tab] : Object.keys(PAINEIS)).forEach(t => {
+      const c = cfgPainel(t);
+      c.ordem.forEach((id, i) => { const e = $(id); if (!e) return; e.style.order = String(10 + i); e.classList.toggle('bloco-off', c.off.has(id)); e.classList.toggle('meia', c.meia.has(id)); });
+      if (EDIT === t) barrasEdicao(t);
+    });
   }
-  $('personalizar').addEventListener('click', () => { desenhaPn(); abrir('sh-painel'); });
-  $('pn-repor').addEventListener('click', () => { PAINEL = null; store.del('saldo.painel'); aplicaPainel(); desenhaPn(); });
+  function barrasEdicao(tab) {
+    const c = cfgPainel(tab), nome = id => (PAINEIS[tab].blocos.find(b => b[0] === id) || [, id])[1];
+    c.ordem.forEach((id, i) => {
+      const e = $(id); if (!e) return;
+      e.querySelectorAll(':scope > .ed-bar, :scope > .ed-nome').forEach(x => x.remove());
+      const bar = el('div', 'ed-bar'), btn = (txt, lab, fn, dis) => { const b = el('button', '', txt); b.type = 'button'; b.setAttribute('aria-label', lab); b.disabled = !!dis; b.onclick = ev => { ev.stopPropagation(); fn(); }; return b; };
+      const drag = btn('⋮⋮', 'Arrastar ' + nome(id), () => {}); drag.className = 'ed-drag'; ligaArrastar(drag, e, tab);
+      bar.append(drag,
+        btn('↑', 'Subir ' + nome(id), () => { const k = cfgPainel(tab); [k.ordem[i - 1], k.ordem[i]] = [k.ordem[i], k.ordem[i - 1]]; guardaCfg(tab, k); }, i === 0),
+        btn('↓', 'Descer ' + nome(id), () => { const k = cfgPainel(tab); [k.ordem[i + 1], k.ordem[i]] = [k.ordem[i], k.ordem[i + 1]]; guardaCfg(tab, k); }, i === c.ordem.length - 1),
+        btn(c.meia.has(id) ? '1' : '½', c.meia.has(id) ? 'Largura inteira' : 'Meia largura', () => { const k = cfgPainel(tab); k.meia.has(id) ? k.meia.delete(id) : k.meia.add(id); guardaCfg(tab, k); }),
+        btn(c.off.has(id) ? '◌' : '◉', c.off.has(id) ? 'Mostrar ' + nome(id) : 'Esconder ' + nome(id), () => { const k = cfgPainel(tab); k.off.has(id) ? k.off.delete(id) : k.off.add(id); guardaCfg(tab, k); }));
+      e.append(el('span', 'ed-nome', nome(id) + (c.off.has(id) ? ' · escondido' : '')), bar);
+    });
+  }
+  // arrastar com o dedo: o bloco troca de lugar com aquele por cima do qual o largas
+  function ligaArrastar(handle, bloco, tab) {
+    let ativo = false, timer = null;
+    const pg = document.querySelector('main.ios');
+    handle.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); try { getSelection().removeAllRanges(); } catch (e) {} ativo = true; bloco.classList.add('a-arrastar'); handle.setPointerCapture(ev.pointerId); });
+    handle.addEventListener('pointermove', ev => {
+      if (!ativo) return;
+      const h = pg.clientHeight, y = ev.clientY; clearInterval(timer);
+      if (y < 110) timer = setInterval(() => { pg.scrollTop -= 12; }, 16); else if (y > h - 140) timer = setInterval(() => { pg.scrollTop += 12; }, 16);
+      const alvo = document.elementsFromPoint(ev.clientX, ev.clientY).map(x => x.closest && x.closest('[data-bloco]')).find(x => x && x !== bloco && x.dataset.painel === tab);
+      if (!alvo) return;
+      const k = cfgPainel(tab), a = k.ordem.indexOf(bloco.id), b = k.ordem.indexOf(alvo.id);
+      if (a < 0 || b < 0 || a === b) return;
+      k.ordem.splice(a, 1); k.ordem.splice(b, 0, bloco.id); guardaCfg(tab, k);
+    });
+    const fim = () => { ativo = false; clearInterval(timer); bloco.classList.remove('a-arrastar'); };
+    handle.addEventListener('pointerup', fim); handle.addEventListener('pointercancel', fim);
+  }
+  function editar(tab) {
+    if (EDIT) document.querySelectorAll('.ed-bar, .ed-nome').forEach(x => x.remove());
+    EDIT = tab; document.body.classList.toggle('editando', !!tab); $('ed-barra').hidden = !tab;
+    if (tab) { irPara(tab); barrasEdicao(tab); }
+  }
+  document.querySelectorAll('.ed-toggle').forEach(b => b.addEventListener('click', () => editar(b.dataset.painel)));
+  $('ed-feito').addEventListener('click', () => editar(null));
+  $('ed-repor').addEventListener('click', () => { if (!EDIT || !window.confirm('Repor a ordem e o tamanho originais?')) return; store.del(PAINEIS[EDIT].chave); aplicaPainel(EDIT); });
   aplicaPainel();
 
   // ---------- Modo privado ----------
@@ -1085,6 +1164,14 @@
     { id: 'green', ink: '#b8321f', hneg: '#ffb4ab', nome: 'Verde-garrafa', nuvi: 1, page: '#f7f4ec', panel: '#ffffff', fg: '#123d2c', muted: '#5b6f63', ac: '#e2402b', acTxt: '#fff', bc: 'rgba(18,61,44,.26)', g: 'linear-gradient(135deg,#1f5a41,#123d2c)', hero: '#f7f4ec', soft: '#e3ebe2', d: ['#ebe5d7', '#123d2c', '#e2402b'] },
     { id: 'sand', ink: '#2450c8', hneg: '#fff0e6', nome: 'Areia e terracota', nuvi: 1, page: '#faf3e7', panel: '#ffffff', fg: '#3b2a22', muted: '#7d6656', ac: '#2450c8', acTxt: '#fff', bc: 'rgba(184,92,58,.4)', g: 'linear-gradient(135deg,#cc6b47,#a84e30)', hero: '#fff6ec', soft: '#f3dccf', d: ['#efe2cd', '#a84e30', '#2450c8'] },
     { id: 'indigo', ink: '#2a2868', hneg: '#ffb4ab', nome: 'Índigo e celadon', nuvi: 1, page: '#f1f6f0', panel: '#ffffff', fg: '#2a2868', muted: '#5f6189', ac: '#c39a1e', acTxt: '#1f1d4f', bc: 'rgba(42,40,104,.25)', g: 'linear-gradient(135deg,#3d3b8f,#2a2868)', hero: '#f1f6f0', soft: '#e8e8f3', d: ['#dbe8dc', '#2a2868', '#c39a1e'] }];
+  // temas de cores vivas, que se destacam mesmo
+  TEMAS.push(
+    { id: 'eletrico', nome: 'Azul elétrico', nuvi: 1, page: '#eaf0ff', panel: '#ffffff', fg: '#0b1b4d', muted: '#43518a', ac: '#2f5bff', acTxt: '#fff', ink: '#1f3fd6', hneg: '#ffd0cc', bc: 'rgba(47,91,255,.55)', g: 'linear-gradient(135deg,#4b74ff,#1a35c9)', hero: '#ffffff', soft: '#dbe4ff', d: ['#eaf0ff', '#1a35c9', '#2f5bff'] },
+    { id: 'laranja', nome: 'Laranja vivo', nuvi: 1, page: '#fff1e4', panel: '#ffffff', fg: '#3a1a05', muted: '#7a4f30', ac: '#ff6a00', acTxt: '#2a1000', ink: '#b84a00', hneg: '#8a0000', bc: 'rgba(255,106,0,.55)', g: 'linear-gradient(135deg,#ffb347,#ff7a1a)', hero: '#2a1000', soft: '#ffdfc6', d: ['#fff1e4', '#ff4d00', '#ff9a1f'] },
+    { id: 'magenta', nome: 'Magenta', nuvi: 1, page: '#ffedf6', panel: '#ffffff', fg: '#3d0a26', muted: '#85466a', ac: '#e6007e', acTxt: '#fff', ink: '#b8005f', hneg: '#ffe0ec', bc: 'rgba(230,0,126,.5)', g: 'linear-gradient(135deg,#ff3ea0,#b0005b)', hero: '#ffffff', soft: '#ffd3e8', d: ['#ffedf6', '#b0005b', '#ff3ea0'] },
+    { id: 'turquesa', nome: 'Turquesa', nuvi: 1, page: '#e6fbf7', panel: '#ffffff', fg: '#053b36', muted: '#3d6f69', ac: '#00b3a1', acTxt: '#00231f', ink: '#00695e', hneg: '#7a0000', bc: 'rgba(0,179,161,.55)', g: 'linear-gradient(135deg,#3ee6d2,#00b3a1)', hero: '#00231f', soft: '#c9f2ec', d: ['#e6fbf7', '#00806f', '#14d6c1'] },
+    { id: 'lima', nome: 'Lima', nuvi: 1, page: '#f4fde0', panel: '#ffffff', fg: '#1f2b00', muted: '#56682a', ac: '#6fbf00', acTxt: '#142000', ink: '#3f7a00', hneg: '#8a0f0f', bc: 'rgba(111,191,0,.6)', g: 'linear-gradient(135deg,#b4f03c,#62b000)', hero: '#142000', soft: '#e0f5b8', d: ['#f4fde0', '#62b000', '#b4f03c'] },
+    { id: 'roxo', nome: 'Roxo real', nuvi: 1, page: '#f2ecff', panel: '#ffffff', fg: '#250b5c', muted: '#5d4a8f', ac: '#7b2ff7', acTxt: '#fff', ink: '#5a17d6', hneg: '#ffd6e0', bc: 'rgba(123,47,247,.5)', g: 'linear-gradient(135deg,#a66bff,#5212cc)', hero: '#ffffff', soft: '#e3d6ff', d: ['#f2ecff', '#5212cc', '#a66bff'] });
   const TEMA_ANTIGO = { areia: 'sand', menta: 'green', papel: 'aveia', floresta: 'green', lavanda: 'indigo', cereja: 'pink' };
   TEMAS.forEach(t => { if (!t.d) t.d = [t.panel, t.ac, t.bg[1]]; });
   // a barra das horas do iPhone fica exatamente da cor do topo da página (como no nuvifit)
@@ -1242,6 +1329,7 @@
   }
   function irPara(t) {
     if (!TABS.includes(t)) return;
+    if (EDIT && EDIT !== t) editar(null);
     const mudou = t !== TAB; TAB = t; store.set('saldo.tab', t);
     try { history.replaceState(null, '', '#' + t); } catch (e) {}
     aplicaTab();
@@ -1717,7 +1805,7 @@
   function tvDesenha() {
     if (!TV.aberta) return;
     tvEscondeDica();
-    const itens = contas(), total = d3.sum(itens, i => i.saldo), chaves = ['__total', ...itens.map(i => i.conta)];
+    const itens = contasAtivas(), total = d3.sum(itens, i => i.saldo), chaves = ['__total', ...itens.map(i => i.conta)];
     const todos = chaves.every(k => TV.revelados.has(k));
     const ra = $('tv-reveal-all'), la = todos ? 'Esconder todos os saldos' : 'Mostrar todos os saldos';
     ra.setAttribute('aria-pressed', String(todos)); ra.setAttribute('aria-label', la); ra.title = la; ra.innerHTML = todos ? TV_EYE : TV_EYE_OFF;
@@ -1773,7 +1861,7 @@
   $('tv-nova-conta').addEventListener('click', () => $('nova-conta').click());
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && TV.aberta) fecharTotal(); });
   $('tv-reveal-all').addEventListener('click', () => {
-    const chaves = ['__total', ...contas().map(i => i.conta)];
+    const chaves = ['__total', ...contasAtivas().map(i => i.conta)];
     if (chaves.every(k => TV.revelados.has(k))) TV.revelados.clear(); else chaves.forEach(k => TV.revelados.add(k));
     tvDesenha();
   });

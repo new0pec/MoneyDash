@@ -537,9 +537,6 @@ body.tab-ajustes .fab,body.sem-dados .tabbar{display:none}
 .painel-top{display:flex;justify-content:flex-end;margin:-6px 0 8px}
 #app{display:flex;flex-direction:column}
 #app>*{min-width:0}
-@media (min-width:760px){body.tab-inicio #app{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}
- body.tab-inicio #app>.controls,body.tab-inicio #app>.painel-top,body.tab-inicio #app>.kpis{grid-column:1/-1}}
-@media (min-width:1080px){body.tab-inicio #app{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
 @media (min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
@@ -636,6 +633,48 @@ body.fab-fora .fab{transform:translateY(24px) scale(.8);opacity:0;pointer-events
 .toast.com-acao{pointer-events:auto;white-space:nowrap;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px}
 .toast-b{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;background:#fff;color:#1c1c1e;cursor:pointer}
 .f-del-top{margin:0 0 12px}
+
+/* ===== Linhas dos cartões com a cor do tema ===== */
+:root{--bc:color-mix(in srgb,var(--ac) 42%,transparent)}
+/* ===== Cartões dentro de cartões: outra cor para se destacarem ===== */
+:root{--card2:color-mix(in srgb,var(--ac) 9%,color-mix(in srgb,var(--fg) 4%,var(--panel)))}
+.card :is(.scard,.rq,.tema,.ar-mv,.sm-st,.ini-total,.anos-t),.sheet :is(.scard,.sm-st,.ar-mv),.aj-lista .tema{background:var(--card2)!important;border-color:color-mix(in srgb,var(--ac) 30%,var(--line))!important}
+.card .scard{box-shadow:0 2px 8px -4px rgba(0,0,0,.18)}
+/* ===== Painel e Contas em grelha: cada bloco inteiro ou meia largura ===== */
+body.tab-inicio #app,body.tab-contas #app{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}
+body.tab-inicio #app>*,body.tab-contas #app>*{grid-column:1/-1}
+body.tab-inicio #app>[data-bloco].meia,body.tab-contas #app>[data-bloco].meia{grid-column:span 1}
+@media (min-width:760px){body.tab-inicio #app,body.tab-contas #app{grid-template-columns:repeat(4,minmax(0,1fr))}body.tab-inicio #app>[data-bloco].meia,body.tab-contas #app>[data-bloco].meia{grid-column:span 2}}
+[data-bloco].meia .kpis{grid-template-columns:1fr}
+[data-bloco].meia .tiles{grid-template-columns:1fr}
+[data-bloco].meia .donut-wrap{flex-direction:column}
+.contas-top .top-acoes{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:-6px 2px 10px}
+.contas-lista{margin-bottom:14px}
+.tiles.ocultas .tile{opacity:.55}
+#ver-ocultas{margin:10px 2px 0}
+/* modo personalizar */
+body.editando [data-bloco]{position:relative;outline:2px dashed color-mix(in srgb,var(--ac) 70%,transparent);outline-offset:3px;animation:abana .25s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){body.editando [data-bloco]{animation:none}}
+@keyframes abana{from{transform:rotate(-.25deg)}to{transform:rotate(.25deg)}}
+body.editando [data-bloco]>:not(.ed-bar){pointer-events:none}
+body.editando{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.editando [data-bloco].bloco-off{display:block!important;opacity:.38}
+body.editando #app>.kpis.bloco-off{display:grid!important}
+.ed-bar{position:absolute;top:-12px;right:6px;z-index:6;display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--fg);box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.ed-bar button{width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--page);font:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:none}
+.ed-bar button:disabled{opacity:.3}
+.ed-bar .ed-drag{cursor:grab;font-size:16px;letter-spacing:-2px}
+.ed-nome{position:absolute;top:-12px;left:10px;z-index:6;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--ac);color:var(--ac-txt)}
+[data-bloco].a-arrastar{opacity:.6;outline-style:solid!important}
+.ed-barra{position:fixed;left:12px;right:12px;top:max(env(safe-area-inset-top),10px);z-index:40;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:20px;border:1px solid var(--bc)}
+.ed-barra>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.ed-barra small{font-size:12px;color:var(--muted)}
+.gc-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.gc-row:last-child{border-bottom:0}
+.gc-row .rq-t{flex:1}
+.gc-row button{width:34px;height:34px;border-radius:10px;border:0;background:color-mix(in srgb,var(--fg) 8%,transparent);cursor:pointer;font-size:15px;color:inherit}
+.gc-row button:disabled{opacity:.3}
+.gc-row .gc-del{color:var(--neg)}
 </style>
 </head>
 <body>
@@ -688,7 +727,7 @@ body.fab-fora .fab{transform:translateY(24px) scale(.8);opacity:0;pointer-events
       <div class="ring" id="ring"></div>
     </section>
 
-    <div class="painel-top" data-tab="inicio" data-fixo><button type="button" class="link" id="personalizar">Personalizar painel</button></div>
+    <div class="painel-top" data-tab="inicio" data-fixo><button type="button" class="link ed-toggle" data-painel="inicio">Personalizar painel</button></div>
 
     <section class="kpis" id="kpis" data-tab="inicio" aria-label="Números principais"></section>
 
@@ -766,17 +805,22 @@ body.fab-fora .fab{transform:translateY(24px) scale(.8);opacity:0;pointer-events
       <div class="cats" id="cats"></div>
     </section>
 
-    <section class="sec-wrap" id="contas" data-tab="contas">
+    <div class="sec-wrap contas-top" id="contas" data-tab="contas">
       <div class="card-head"><h2 class="sec-title">Contas</h2><button type="button" class="link" id="nova-conta">+ Nova conta</button></div>
-      <button type="button" class="card total-card" id="abrir-total" aria-label="Ver o total disponível em detalhe">
+      <div class="top-acoes"><button type="button" class="link" id="gerir-contas">Esconder, ordenar e apagar contas</button><button type="button" class="link ed-toggle" data-painel="contas">Personalizar</button></div>
+    </div>
+      <button type="button" class="card total-card" id="abrir-total" data-tab="contas" aria-label="Ver o total disponível em detalhe">
         <p class="label">Total disponível em todas as contas</p>
         <p class="total-val" id="total-contas">—</p>
         <p class="total-lim" id="total-limite" hidden></p>
         <p class="hint" id="total-nota"></p>
         <span class="tv-ver">Ver detalhe <span aria-hidden="true">›</span></span>
       </button>
+    <section class="contas-lista" id="contas-lista" data-tab="contas">
       <p class="hint">Toca numa conta para ver os movimentos só dessa conta. Toca no lápis para pôr o saldo real que vês na app do banco.</p>
       <div class="tiles" id="tiles"></div>
+      <button type="button" class="link" id="ver-ocultas" hidden></button>
+      <div class="tiles ocultas" id="tiles-ocultas" hidden></div>
     </section>
 
     <section class="card" id="metas-card" data-tab="contas">
@@ -1026,13 +1070,20 @@ body.fab-fora .fab{transform:translateY(24px) scale(.8);opacity:0;pointer-events
   </div>
 </div>
 
-<div class="sheet-wrap" id="sh-painel" hidden>
-  <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="pn-title">
-    <div class="mf-top"><button type="button" class="link" id="pn-repor">Repor</button><b id="pn-title">Personalizar painel</b><button type="button" class="mf-save" data-close>Feito</button></div>
-    <p class="hint">Liga ou desliga cada bloco e muda a ordem com as setas.</p>
-    <div class="mf-card" id="pn-lista"></div>
+<div class="ed-barra glass" id="ed-barra" hidden role="toolbar" aria-label="Personalizar">
+  <span><b>A personalizar</b><small>Arrasta por ⋮⋮ ou usa as setas · ½ para meia largura · olho para esconder</small></span>
+  <button type="button" class="link" id="ed-repor">Repor</button><button type="button" class="hs-b" id="ed-feito">Feito</button>
+</div>
+
+<div class="sheet-wrap" id="sh-contas" hidden>
+  <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="gc-title">
+    <div class="mf-top"><span></span><b id="gc-title">As tuas contas</b><button type="button" class="mf-save" data-close>Feito</button></div>
+    <p class="hint">Desliga uma conta para a esconder: deixa de contar no Total disponível e no Painel (os movimentos continuam lá). Muda a ordem com as setas. As contas que criaste na app podem ser apagadas.</p>
+    <div class="mf-card" id="gc-lista"></div>
+    <button type="button" class="hs-b" id="gc-nova" style="margin-top:12px">+ Nova conta</button>
   </div>
 </div>
+
 
 <div class="sheet-wrap" id="sh-backups" hidden>
   <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="bk-title">
@@ -1106,6 +1157,6 @@ body.fab-fora .fab{transform:translateY(24px) scale(.8);opacity:0;pointer-events
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202611251134"></script>
+<script src="app.js?v=202611282312"></script>
 </body>
 </html>
