@@ -201,6 +201,7 @@
   // cálculos repetidos guardados até à próxima mudança de dados ou de filtros
   let MEMO = {};
   let EDIT = null; // separador a ser personalizado
+  let tvJaAbriu = false; // o ecrã do saldo já foi mostrado nesta sessão
   const memo = (k, f) => (k in MEMO ? MEMO[k] : (MEMO[k] = f()));
 
   // ---------- Movimentos manuais e grupos personalizados (manuais.json no Dropbox) ----------
@@ -425,6 +426,7 @@
     if ($('pg-q').value) pesquisaGlobal($('pg-q').value);
     drawListas();
     if (typeof tvDesenha === 'function' && TV.aberta) tvDesenha();
+    else if (!tvJaAbriu && S.rows.length && typeof abrirTotal === 'function') setTimeout(() => { if (!tvJaAbriu) abrirTotal(); }, 0);
   }
 
   function drawRing(r) {
@@ -1934,7 +1936,7 @@
     }));
     tvMarcaTab();
   }
-  function abrirTotal() { TV.aberta = true; $('tv').hidden = false; $('tv').scrollTop = 0; tvDesenha(); }
+  function abrirTotal() { tvJaAbriu = true; TV.aberta = true; $('tv').hidden = false; $('tv').scrollTop = 0; tvDesenha(); }
   function fecharTotal() { TV.aberta = false; TV.revelados.clear(); $('tv').hidden = true; tvEscondeDica(); }
   $('abrir-total').addEventListener('click', abrirTotal);
   $('abrir-total-topo').addEventListener('click', abrirTotal);
@@ -2245,6 +2247,8 @@
     if (c && c.text) { try { useData(c, false); } catch (e) { store.del(CFG.cache); } }
     else if (M.movimentos.length) { compose(); }
     render();
+    // o ecrã do saldo é a página principal: abre sempre primeiro
+    if (S.rows.length) abrirTotal();
     if (appKey() && store.get(CFG.tok)) refresh(true);
   })();
 })();
