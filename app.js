@@ -404,7 +404,7 @@
       $('delta').replaceChildren(el('span', 'muted', r.periodo === 'ano' ? 'Média mensal de despesas: ' + eur0(r.despesas / Math.max(1, r.meses)) : 'Sem mês anterior para comparar'));
     }
     drawRing(r);
-    drawBars(ms);
+    drawBars();
     drawGroups();
     drawSoma();
     drawCats();
@@ -439,45 +439,62 @@
     const c = el('div', 'ring-c'); c.append(el('strong', null, pct + '%'), el('span', null, 'da receita gasta')); box.append(c);
   }
 
-  function drawBars(m) {
+  // Receitas e despesas dia a dia (acumuladas) no mês escolhido ou no mais recente
+  let MES_LINHAS = '';
+  function drawBars() {
     const box = $('barras'), tip = $('tip');
-    // se o gráfico estiver escondido (outro separador aberto), a largura é 0: desenha-se quando aparecer
     if (!box.clientWidth) { box.dataset.pendente = '1'; return; }
     box.dataset.pendente = ''; box.dataset.w = String(box.clientWidth);
     box.querySelectorAll('svg').forEach(n => n.remove());
-    if (!m.length) return;
-    const W = Math.max(240, box.clientWidth), H = 240, mt = 12, mb = 26;
-    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Barras de receitas e despesas por mês');
-    const y = d3.scaleLinear().domain([0, d3.max(m, d => Math.max(d.receitas, d.despesas)) || 1]).nice().range([H - mb, mt]);
+    const meses = [...new Set(S.rows.filter(r => !S.ano || r.mes.slice(0, 4) === S.ano).map(r => r.mes))].sort();
+    let k = S.mes || (meses.includes(MES_LINHAS) ? MES_LINHAS : meses[meses.length - 1]); if (!k) return; MES_LINHAS = k;
+    const iM = meses.indexOf(k);
+    $('ml-mes').textContent = mesLongo(k)[0].toUpperCase() + mesLongo(k).slice(1);
+    $('ml-ant').disabled = iM <= 0; $('ml-seg').disabled = iM < 0 || iM >= meses.length - 1;
+    const [yy, mm] = k.split('-').map(Number), dim = new Date(yy, mm, 0).getDate(), hj = hoje();
+    const ultimo = hj.slice(0, 7) === k ? +hj.slice(8) : dim;
+    const rows = S.rows.filter(r => r.mes === k && r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta));
+    const pd = d3.rollup(rows, v => ({ rc: d3.sum(v, r => r.tipo === 'Receita' ? r.montante : 0), d: -d3.sum(v, r => r.tipo === 'Despesa' ? r.montante : 0) }), r => +r.data.slice(8));
+    const dias = []; let ar = 0, ad = 0;
+    for (let d = 1; d <= ultimo; d++) { const o = pd.get(d) || { rc: 0, d: 0 }; ar += o.rc; ad += o.d; dias.push({ d, rc: ar, dp: ad, dRc: o.rc, dDp: o.d }); }
+    const W = Math.max(240, box.clientWidth), H = 220, mt = 12, mb = 24;
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', 'Receitas e despesas acumuladas dia a dia em ' + mesLongo(k) + ': receitas ' + eur(ar) + ', despesas ' + eur(ad));
+    const y = d3.scaleLinear().domain([0, Math.max(ar, ad) || 1]).nice().range([H - mb, mt]);
     const gy = svg.append('g').attr('class', 'grid'), ticks = y.ticks(4);
-    const tt = gy.selectAll('text').data(ticks).join('text').attr('y', d => y(d)).attr('dy', '0.32em').text(d => k(d) + ' €');
+    const tt = gy.selectAll('text').data(ticks).join('text').attr('y', d => y(d)).attr('dy', '0.32em').text(d => k0(d) + ' €');
     let ml = 0; tt.each(function () { ml = Math.max(ml, this.getComputedTextLength()); }); ml = Math.ceil(ml) + 10;
     tt.attr('x', ml - 8).attr('text-anchor', 'end');
     gy.selectAll('line').data(ticks).join('line').attr('x1', ml).attr('x2', W).attr('y1', d => y(d)).attr('y2', d => y(d)).attr('stroke-dasharray', d => d ? '2 4' : null);
-    const x = d3.scaleBand().domain(m.map(d => d.mes)).range([ml, W]).paddingInner(.28).paddingOuter(.1);
-    const x2 = d3.scaleBand().domain(['receitas', 'despesas']).range([0, x.bandwidth()]).padding(.12);
-    const every = Math.ceil(m.length / Math.max(1, Math.floor((W - ml) / 34)));
-    svg.append('g').selectAll('text').data(m.filter((d, i) => i % every === 0)).join('text').attr('x', d => x(d.mes) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').style('font-weight', d => d.mes === S.mes ? '700' : null).text(d => mesCurto(d.mes));
-    const g = svg.append('g').selectAll('g').data(m).join('g').attr('transform', d => `translate(${x(d.mes)},0)`).attr('class', 'bar')
-      .style('opacity', d => S.mes && d.mes !== S.mes ? .35 : 1)
-      .on('click', (e, d) => set({ mes: S.mes === d.mes ? '' : d.mes }))
-      .on('pointermove', (e, d) => {
-        tip.hidden = false;
-        tip.replaceChildren(el('b', null, mesLongo(d.mes)), el('div', null, 'Receitas  ' + eur(d.receitas)), el('div', null, 'Despesas  ' + eur(d.despesas)), el('div', null, 'Saldo  ' + eur(d.liquido)));
-        const [px, py] = d3.pointer(e, box); const tw = tip.offsetWidth;
-        tip.style.left = Math.max(0, Math.min(box.clientWidth - tw, px - tw / 2)) + 'px';
-        tip.style.top = Math.max(0, py - tip.offsetHeight - 14) + 'px';
-      })
-      .on('pointerleave', () => { tip.hidden = true; });
-    const rr = Math.min(6, x2.bandwidth() / 2);
-    ['receitas', 'despesas'].forEach(key => {
-      const bars = g.append('rect').attr('x', x2(key)).attr('width', x2.bandwidth()).attr('rx', rr).style('fill', key === 'receitas' ? 'var(--pos)' : 'var(--neg)');
-      if (reduce || drawnBars) bars.attr('y', d => y(d[key])).attr('height', d => Math.max(0, H - mb - y(d[key])));
-      else bars.attr('y', H - mb).attr('height', 0).transition().duration(700).delay((d, i) => i * 40).ease(d3.easeCubicOut).attr('y', d => y(d[key])).attr('height', d => Math.max(0, H - mb - y(d[key])));
+    const x = d3.scaleLinear().domain([1, dim]).range([ml + 4, W - 6]);
+    const marcas = [1, 5, 10, 15, 20, 25, dim].filter((v, i, a) => a.indexOf(v) === i && (v === dim || dim - v > 2));
+    svg.append('g').selectAll('text').data(marcas).join('text').attr('x', d => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').style('font-size', '11px').style('fill', 'var(--muted)').text(d => d);
+    const linha = key => d3.line().x(d => x(d.d)).y(d => y(d[key])).curve(d3.curveMonotoneX);
+    const area = key => d3.area().x(d => x(d.d)).y0(H - mb).y1(d => y(d[key])).curve(d3.curveMonotoneX);
+    const defs = svg.append('defs');
+    [['rc', 'var(--pos)'], ['dp', 'var(--neg)']].forEach(([key, cor]) => {
+      const gr = defs.append('linearGradient').attr('id', 'ga-' + key).attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 1);
+      gr.append('stop').attr('offset', 0).style('stop-color', cor).style('stop-opacity', .22); gr.append('stop').attr('offset', 1).style('stop-color', cor).style('stop-opacity', 0);
+      svg.append('path').datum(dias).attr('d', area(key)).attr('fill', 'url(#ga-' + key + ')');
+      const pth = svg.append('path').datum(dias).attr('d', linha(key)).attr('fill', 'none').style('stroke', cor).attr('stroke-width', 2.5).attr('stroke-linecap', 'round');
+      if (!reduce && !drawnBars) { const L = pth.node().getTotalLength(); pth.attr('stroke-dasharray', L + ' ' + L).attr('stroke-dashoffset', L).transition().duration(900).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0); }
     });
-    g.append('rect').attr('width', x.bandwidth()).attr('y', mt).attr('height', H - mb - mt).attr('fill', 'transparent');
+    const guia = svg.append('line').attr('y1', mt).attr('y2', H - mb).style('stroke', 'var(--line)').attr('stroke-width', 1).style('opacity', 0);
+    const pR = svg.append('circle').attr('r', 4.5).style('fill', 'var(--pos)').style('opacity', 0), pD = svg.append('circle').attr('r', 4.5).style('fill', 'var(--neg)').style('opacity', 0);
+    const mostra = e => {
+      const [px] = d3.pointer(e, svg.node()); const d = dias[Math.max(0, Math.min(dias.length - 1, Math.round(x.invert(px)) - 1))]; if (!d) return;
+      guia.attr('x1', x(d.d)).attr('x2', x(d.d)).style('opacity', 1); pR.attr('cx', x(d.d)).attr('cy', y(d.rc)).style('opacity', 1); pD.attr('cx', x(d.d)).attr('cy', y(d.dp)).style('opacity', 1);
+      tip.hidden = false;
+      tip.replaceChildren(el('b', null, d.d + ' de ' + MES[mm - 1]), el('div', null, 'Receitas até aqui  ' + eur(d.rc) + (d.dRc ? ' (+' + eur(d.dRc) + ' neste dia)' : '')), el('div', null, 'Despesas até aqui  ' + eur(d.dp) + (d.dDp ? ' (' + eur(d.dDp) + ' neste dia)' : '')), el('div', null, 'Saldo  ' + eur(d.rc - d.dp)));
+      const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(box.clientWidth - tw, x(d.d) - tw / 2)) + 'px'; tip.style.top = '0px';
+    };
+    svg.append('rect').attr('x', ml).attr('y', mt).attr('width', W - ml).attr('height', H - mb - mt).attr('fill', 'transparent').style('cursor', 'crosshair')
+      .on('pointermove pointerdown', mostra).on('pointerleave', () => { tip.hidden = true; guia.style('opacity', 0); pR.style('opacity', 0); pD.style('opacity', 0); });
+    $('ml-tot').replaceChildren('Entraram ', el('b', 'pv-bom', eur(ar)), ' · saíram ', el('b', 'pv-mau', eur(ad)), ' · ', el('b', ar - ad >= 0 ? 'pv-bom' : 'pv-mau', (ar - ad >= 0 ? 'sobraram ' : 'faltaram ') + eur(Math.abs(ar - ad))));
     drawnBars = true;
   }
+  const k0 = v => PRIV ? '•' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v));
+  const mudaMesLinhas = d => { const meses = [...new Set(S.rows.filter(r => !S.ano || r.mes.slice(0, 4) === S.ano).map(r => r.mes))].sort(); const i = meses.indexOf(MES_LINHAS) + d; if (meses[i]) { if (S.mes) set({ mes: meses[i] }); else { MES_LINHAS = meses[i]; drawBars(); } } };
 
 
   // Gastos por hashtag (as hashtags que vêm do ficheiro do MoneyStats)
@@ -1483,8 +1500,9 @@
   $('ano').onchange = e => set({ ano: e.target.value, mes: '' });
   $('search').addEventListener('input', e => { S.q = e.target.value; drawList(); });
   // volta a desenhar o gráfico sempre que o espaço dele muda (rodar o ecrã, mudar de separador, meia largura no Painel)
-  let rt; const redesenhaBarras = () => { clearTimeout(rt); rt = setTimeout(() => { const b = $('barras'); if (S.rows.length && b.clientWidth && (b.dataset.pendente || +b.dataset.w !== b.clientWidth)) drawBars(meses()); }, 120); };
+  let rt; const redesenhaBarras = () => { clearTimeout(rt); rt = setTimeout(() => { const b = $('barras'); if (S.rows.length && b.clientWidth && (b.dataset.pendente || +b.dataset.w !== b.clientWidth)) drawBars(); }, 120); };
   window.addEventListener('resize', redesenhaBarras);
+  $('ml-ant').addEventListener('click', () => mudaMesLinhas(-1)); $('ml-seg').addEventListener('click', () => mudaMesLinhas(1));
   if ('ResizeObserver' in window) new ResizeObserver(redesenhaBarras).observe($('barras'));
 
   // ---------- Inserir e editar dados ----------
@@ -1784,6 +1802,48 @@
     for (const r of S.rows) if ((conta == null || r.conta === conta) && m.has(r.data)) m.set(r.data, m.get(r.data) + r.montante);
     return dias.map(d => ({ d, delta: Math.round(m.get(d) * 100) / 100 }));
   }
+  // saldo total de cada dia (contas ativas), recuando a partir de hoje
+  TV.dias = +(store.get('saldo.tv.dias') || 30);
+  function tvSerie(n) {
+    const ativas = new Set(contasAtivas().map(c => c.conta)), total = d3.sum(contasAtivas(), c => c.saldo);
+    const dias = []; const d = new Date(); for (let i = n - 1; i >= 0; i--) dias.push(isoDia(new Date(d.getFullYear(), d.getMonth(), d.getDate() - i, 12)));
+    const porDia = d3.rollup(S.rows.filter(r => ativas.has(r.conta) && r.data > dias[0]), v => d3.sum(v, r => r.montante), r => r.data);
+    const depois = [...porDia].filter(([dd]) => dd > dias[dias.length - 1]).reduce((a, [, v]) => a + v, 0);
+    let saldo = total - depois; const out = [];
+    for (let i = dias.length - 1; i >= 0; i--) { out.unshift({ d: dias[i], v: saldo }); saldo -= porDia.get(dias[i]) || 0; }
+    return out;
+  }
+  function tvLinha(esc) {
+    const n = TV.dias, serie = tvSerie(n), w = 340, h = 120, ns = 'http://www.w3.org/2000/svg';
+    const wrap = el('div', 'tv-linha'), seg = el('div', 'tv-seg');
+    [14, 30, 90].forEach(k => { const b = el('button', k === n ? 'on' : '', k + ' dias'); b.type = 'button'; b.onclick = ev => { ev.stopPropagation(); TV.dias = k; store.set('saldo.tv.dias', String(k)); tvDesenha(); }; seg.append(b); });
+    const vs = serie.map(s2 => s2.v), mn = Math.min(...vs), mx = Math.max(...vs), pad = (mx - mn) * 0.15 || 10, lo = mn - pad, hi = mx + pad;
+    const X = i => 6 + i * ((w - 12) / Math.max(1, n - 1)), Y = v => 8 + (hi - v) / (hi - lo) * (h - 16);
+    const subiu = serie[serie.length - 1].v >= serie[0].v, cor = subiu ? 'var(--t-green)' : 'var(--t-red)';
+    const pts = serie.map((s2, i) => X(i).toFixed(1) + ',' + Y(s2.v).toFixed(1));
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('class', 'tv-linha-svg'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Saldo total nos últimos ' + n + ' dias: de ' + (esc ? 'valor escondido' : eur(serie[0].v)) + ' para ' + (esc ? 'valor escondido' : eur(serie[n - 1].v)));
+    const gid = 'tvg' + n;
+    svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${cor};stop-opacity:.28"/><stop offset="1" style="stop-color:${cor};stop-opacity:0"/></linearGradient></defs>` +
+      (lo < 0 && hi > 0 ? `<line x1="0" x2="${w}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--t-sep)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>` : '') +
+      `<path d="M${pts.join(' L')} L${X(n - 1)},${h} L${X(0)},${h} Z" fill="url(#${gid})"/>` +
+      `<path d="M${pts.join(' L')}" fill="none" style="stroke:${cor}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` +
+      `<line class="tv-guia" x1="0" x2="0" y1="0" y2="${h}" style="stroke:var(--t-sep);opacity:0" vector-effect="non-scaling-stroke"/>`;
+    const leitura = el('div', 'tv-leitura');
+    const fmtD = d => (+d.slice(8)) + ' ' + MES3[+d.slice(5, 7) - 1];
+    const delta = serie[n - 1].v - serie[0].v;
+    const repor = () => { leitura.replaceChildren(el('span', null, 'Hoje'), el('b', delta >= 0 ? 'tv-up' : 'tv-down', (delta >= 0 ? '▲ ' : '▼ ') + (esc ? TV_MASK : eur(Math.abs(delta))) + ' em ' + n + ' dias')); svg.querySelector('.tv-guia').style.opacity = 0; };
+    const ver = ev => {
+      ev.stopPropagation(); const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - r.left) / r.width * (n - 1))));
+      const g = svg.querySelector('.tv-guia'); g.setAttribute('x1', X(i)); g.setAttribute('x2', X(i)); g.style.opacity = 1;
+      leitura.replaceChildren(el('span', null, fmtD(serie[i].d)), el('b', null, esc ? TV_MASK : eur(serie[i].v)));
+    };
+    svg.addEventListener('pointermove', ver); svg.addEventListener('pointerdown', ver); svg.addEventListener('pointerleave', repor);
+    repor();
+    const eixo = el('div', 'tv-eixo'); eixo.append(el('span', null, fmtD(serie[0].d)), el('span', null, 'hoje'));
+    wrap.append(seg, svg, eixo, leitura);
+    return wrap;
+  }
   function tvBarras(changes, nome, esc) {
     const n = changes.length, slot = 10, bw = 6, h = 32, mid = h / 2, room = mid - 2;
     const maxAbs = Math.max(...changes.map(c => Math.abs(c.delta)), TV_EPS), conta = { up: 0, down: 0, flat: 0 };
@@ -1829,7 +1889,7 @@
     const atencao = itens.filter(i => tvEstado(i.disponivel)).length, st = tvEstado(total);
     $('tv-total-meta').replaceChildren(el('span', 'tv-st ' + st, TV_ESTADO[st]), el('span', null, '· ' + itens.length + ' contas' + (atencao ? ' · ' + atencao + ' a precisar de atenção' : '')));
     const varT = tvVariacoes(null);
-    $('tv-total-trend').replaceChildren(tvBarras(varT, 'o total', escT), tvTendencia(varT, escT));
+    $('tv-total-trend').replaceChildren(tvLinha(escT));
     const positivos = d3.sum(itens, i => Math.max(i.saldo, 0)), cor = idx => `var(--s${(idx % 6) + 1})`;
     const quotas = itens.map(i => positivos > 0 ? Math.max(i.saldo, 0) / positivos : 0);
     $('tv-stack').replaceChildren(...itens.map((i, idx) => { if (!(quotas[idx] > 0)) return ''; const x = el('i'); x.style.flexGrow = quotas[idx]; x.style.background = cor(idx); x.title = i.conta; return x; }));
