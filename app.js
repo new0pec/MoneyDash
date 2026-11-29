@@ -1804,8 +1804,9 @@
   }
   // saldo total de cada dia (contas ativas), recuando a partir de hoje
   TV.dias = +(store.get('saldo.tv.dias') || 30);
-  function tvSerie(n) {
-    const ativas = new Set(contasAtivas().map(c => c.conta)), total = d3.sum(contasAtivas(), c => c.saldo);
+  function tvSerie(n, conta) {
+    const lista = conta ? contasAtivas().filter(c => c.conta === conta) : contasAtivas();
+    const ativas = new Set(lista.map(c => c.conta)), total = d3.sum(lista, c => c.saldo);
     const dias = []; const d = new Date(); for (let i = n - 1; i >= 0; i--) dias.push(isoDia(new Date(d.getFullYear(), d.getMonth(), d.getDate() - i, 12)));
     const porDia = d3.rollup(S.rows.filter(r => ativas.has(r.conta) && r.data > dias[0]), v => d3.sum(v, r => r.montante), r => r.data);
     const depois = [...porDia].filter(([dd]) => dd > dias[dias.length - 1]).reduce((a, [, v]) => a + v, 0);
@@ -1843,6 +1844,20 @@
     const eixo = el('div', 'tv-eixo'); eixo.append(el('span', null, fmtD(serie[0].d)), el('span', null, 'hoje'));
     wrap.append(seg, svg, eixo, leitura);
     return wrap;
+  }
+  // linha pequena de cada conta (mesmo período do gráfico principal)
+  function tvMiniLinha(conta, esc) {
+    const n = TV.dias, serie = tvSerie(n, conta), w = 80, h = 26, ns = 'http://www.w3.org/2000/svg';
+    const vs = serie.map(x => x.v), mn = Math.min(...vs), mx = Math.max(...vs), plano = mx - mn < 0.005;
+    const X = i => 2 + i * ((w - 6) / Math.max(1, n - 1)), Y = v => plano ? h / 2 : 3 + (mx - v) / (mx - mn) * (h - 6);
+    const d = vs[n - 1] - vs[0], dir = Math.abs(d) < 0.005 ? 'flat' : d > 0 ? 'up' : 'down';
+    const cor = dir === 'up' ? 'var(--t-green)' : dir === 'down' ? 'var(--t-red)' : 'var(--t-label2)';
+    const pts = serie.map((x, i) => X(i).toFixed(1) + ',' + Y(x.v).toFixed(1)).join(' L');
+    const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'tv-mini'); svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', conta + ': ' + (dir === 'flat' ? 'sem alteração' : (dir === 'up' ? 'subiu ' : 'desceu ') + (esc ? '' : eur(Math.abs(d)))) + ' em ' + n + ' dias');
+    svg.innerHTML = `<path d="M${pts}" fill="none" style="stroke:${cor}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(n - 1)}" cy="${Y(vs[n - 1])}" r="2.8" style="fill:${cor}"/>`;
+    const w2 = el('span', 'tv-mini-w'); w2.append(svg, el('small', 'tv-mini-d ' + dir, dir === 'flat' ? '=' : (dir === 'up' ? '▲ ' : '▼ ') + (esc ? '' : eur0(Math.abs(d)))));
+    return w2;
   }
   function tvBarras(changes, nome, esc) {
     const n = changes.length, slot = 10, bw = 6, h = 32, mid = h / 2, room = mid - 2;
@@ -1905,7 +1920,7 @@
       let nota = 'Calculado'; if (i.acerto) { const d = new Date(i.acerto.em); nota = 'Acertado a ' + d.getDate() + ' ' + MES3[d.getMonth()]; }
       const notaEl = el('span', 'tv-nota' + (i.acerto ? ' ok' : ''), nota);
       txt.append(el('span', 'tv-name', i.conta), sub, notaEl);
-      const dir = el('span', 'tv-right'); dir.append(el('span', 'tv-value', tvEuro(i.saldo, esc)), tvBarras(tvVariacoes(i.conta), i.conta, esc));
+      const dir = el('span', 'tv-right'); dir.append(el('span', 'tv-value', tvEuro(i.saldo, esc)), tvMiniLinha(i.conta, esc));
       const lapis = el('button', 'tv-reveal tv-edit'); lapis.type = 'button'; lapis.setAttribute('aria-label', 'Acertar saldo de ' + i.conta); lapis.title = 'Acertar saldo';
       lapis.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>';
       lapis.onclick = e => { e.stopPropagation(); abrirAcerto(i); };
