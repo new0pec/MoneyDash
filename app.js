@@ -441,9 +441,12 @@
 
   function drawBars(m) {
     const box = $('barras'), tip = $('tip');
+    // se o gráfico estiver escondido (outro separador aberto), a largura é 0: desenha-se quando aparecer
+    if (!box.clientWidth) { box.dataset.pendente = '1'; return; }
+    box.dataset.pendente = ''; box.dataset.w = String(box.clientWidth);
     box.querySelectorAll('svg').forEach(n => n.remove());
     if (!m.length) return;
-    const W = Math.max(280, box.clientWidth), H = 240, mt = 12, mb = 26;
+    const W = Math.max(240, box.clientWidth), H = 240, mt = 12, mb = 26;
     const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Barras de receitas e despesas por mês');
     const y = d3.scaleLinear().domain([0, d3.max(m, d => Math.max(d.receitas, d.despesas)) || 1]).nice().range([H - mb, mt]);
     const gy = svg.append('g').attr('class', 'grid'), ticks = y.ticks(4);
@@ -1479,7 +1482,10 @@
   $('conta').onchange = e => set({ conta: e.target.value });
   $('ano').onchange = e => set({ ano: e.target.value, mes: '' });
   $('search').addEventListener('input', e => { S.q = e.target.value; drawList(); });
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.rows.length) drawBars(meses()); }, 150); });
+  // volta a desenhar o gráfico sempre que o espaço dele muda (rodar o ecrã, mudar de separador, meia largura no Painel)
+  let rt; const redesenhaBarras = () => { clearTimeout(rt); rt = setTimeout(() => { const b = $('barras'); if (S.rows.length && b.clientWidth && (b.dataset.pendente || +b.dataset.w !== b.clientWidth)) drawBars(meses()); }, 120); };
+  window.addEventListener('resize', redesenhaBarras);
+  if ('ResizeObserver' in window) new ResizeObserver(redesenhaBarras).observe($('barras'));
 
   // ---------- Inserir e editar dados ----------
   const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
