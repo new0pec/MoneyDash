@@ -29,6 +29,7 @@ body{color:var(--fg);font-family:-apple-system,"SF Pro Text","SF Pro Display",sy
 button,input,select{font:inherit;color:inherit}
 .ios{position:fixed;inset:0;z-index:1;isolation:isolate;box-sizing:border-box;scroll-padding-top:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:max(env(safe-area-inset-top),20px) max(14px,calc((100% - 1100px) / 2)) calc(120px + env(safe-area-inset-bottom))}
 .ios-bg{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 140px);mask-image:linear-gradient(to bottom,transparent 0,#000 140px);position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--bg1) 16%,var(--page)) 0%,color-mix(in srgb,var(--bg2) 13%,var(--page)) 55%,color-mix(in srgb,var(--bg3) 12%,var(--page)) 100%)}
+.topo-fade{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 26px);z-index:18;pointer-events:none;background:linear-gradient(to bottom,var(--barra,var(--page)) 0,var(--barra,var(--page)) env(safe-area-inset-top),color-mix(in srgb,var(--barra,var(--page)) 70%,transparent) calc(env(safe-area-inset-top) + 10px),transparent)}
 .ios-bg .orb{position:absolute;border-radius:50%;filter:blur(80px)}
 .ios-bg .o1{width:460px;height:460px;left:-140px;top:-120px;background:radial-gradient(circle,var(--o1),transparent 65%)}
 .ios-bg .o2{width:440px;height:440px;right:-120px;top:120px;background:radial-gradient(circle,var(--o2),transparent 65%)}
@@ -696,6 +697,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 </head>
 <body>
 <div class="ios-bg" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span><span class="orb o4"></span></div>
+<div class="topo-fade" aria-hidden="true"></div>
 <main class="ios">
   <header class="head" id="topo">
     <div class="head-top">
@@ -1134,6 +1136,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="tv" id="tv" hidden role="dialog" aria-modal="true" aria-label="Total disponível">
+  <div class="topo-fade" aria-hidden="true"></div>
   <div class="tv-app">
     <div class="tv-nav">
       <span class="tv-sp"></span>
@@ -1169,6 +1172,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612010937"></script>
+<script src="app.js?v=202612011001"></script>
 </body>
 </html>

@@ -1249,7 +1249,7 @@
       const hex = rgb.length === 3 ? '#' + rgb.map(x => Math.max(0, Math.min(255, x)).toString(16).padStart(2, '0')).join('') : '';
       if (!hex) return;
       document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.removeAttribute('media'); m.content = hex; });
-      document.documentElement.style.background = hex;
+      document.documentElement.style.background = hex; document.documentElement.style.setProperty('--barra', hex);
     });
   }
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', corBarraTopo); } catch (e) {}
