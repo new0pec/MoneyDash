@@ -409,6 +409,7 @@
       drawPrevisao, drawSemTag, drawMetas, drawSemana, drawKpis, drawDonut, drawAnos, verificaAvisos, drawCalendario,
       () => { if ($('pg-q').value) pesquisaGlobal($('pg-q').value); }, drawListas];
     for (const f of passos) { try { f(); } catch (e) { console.error('Erro ao desenhar', f.name || '', e); } }
+    if (typeof TV !== 'undefined') TV.pronto = false;
     if (typeof tvDesenha === 'function' && TV.aberta) tvDesenha();
     else if (!tvJaAbriu && S.rows.length && typeof abrirTotal === 'function') setTimeout(() => { if (!tvJaAbriu) abrirTotal(); }, 0);
   }
@@ -1883,8 +1884,9 @@
     return w2;
   }
   const tvBotaoOlho = (chave, esc, nome) => { const b = el('button', 'tv-reveal'); b.type = 'button'; b.dataset.tvreveal = chave; b.setAttribute('aria-pressed', String(!esc)); const l = (esc ? 'Mostrar' : 'Esconder') + ' saldo ' + nome; b.setAttribute('aria-label', l); b.title = l; b.innerHTML = esc ? TV_EYE_OFF : TV_EYE; return b; };
-  function tvDesenha() {
-    if (!TV.aberta) return;
+  function tvDesenha(forcar) {
+    if (!TV.aberta && !forcar) return;
+    TV.pronto = true;
     const itens = contasAtivas(), total = d3.sum(itens, i => i.saldo), chaves = ['__total', ...itens.map(i => i.conta)];
     const todos = chaves.every(k => TV.revelados.has(k));
     const ra = $('tv-reveal-all'), la = todos ? 'Esconder todos os saldos' : 'Mostrar todos os saldos';
@@ -1931,12 +1933,36 @@
       return li;
     }));
   }
-  function abrirTotal() { tvJaAbriu = true; TV.aberta = true; $('tv').hidden = false; $('tv').scrollTop = 0; tvDesenha(); }
-  function fecharTotal() { TV.aberta = false; TV.revelados.clear(); $('tv').hidden = true; }
-  $('abrir-total').addEventListener('click', abrirTotal);
-  $('abrir-total-topo').addEventListener('click', abrirTotal);
+  // Trocar entre as duas páginas tem de ser imediato: a página do saldo fica sempre desenhada (só escondida),
+  // e a que não se vê deixa de ser pintada.
+  let tvPreparo = null;
+  function abrirTotal() {
+    tvJaAbriu = true; TV.aberta = true; clearTimeout(tvPreparo);
+    const tv = $('tv'); tv.hidden = false;
+    if (!TV.pronto) tvDesenha();
+    tv.scrollTop = 0; tv.classList.remove('tv-fora'); document.body.classList.add('tv-aberta');
+  }
+  function fecharTotal() {
+    TV.aberta = false; $('tv').classList.add('tv-fora'); document.body.classList.remove('tv-aberta');
+    // volta a esconder os saldos e prepara já a próxima abertura, sem atrasar o toque
+    if (TV.revelados.size) { TV.revelados.clear(); TV.pronto = false; }
+    clearTimeout(tvPreparo); tvPreparo = setTimeout(() => { if (!TV.aberta && !TV.pronto) tvDesenha(true); }, 400);
+  }
+  // reage ao levantar o dedo (como o menu de baixo); o click fica de reserva
+  // (o "click" que o telemóvel envia a seguir é anulado, senão caía no botão que fica no mesmo sítio da outra página)
+  let ultToque = 0;
+  function toqueRapido(b, fn) {
+    let ini = null;
+    b.addEventListener('pointerdown', e => { ini = { x: e.clientX, y: e.clientY }; });
+    b.addEventListener('pointerup', e => { const t = ini; ini = null; if (t && Math.abs(e.clientX - t.x) < 12 && Math.abs(e.clientY - t.y) < 12) { ultToque = Date.now(); fn(); } });
+    b.addEventListener('touchend', e => { if (Date.now() - ultToque < 300) e.preventDefault(); });
+    b.addEventListener('pointercancel', () => { ini = null; });
+    b.addEventListener('click', () => { if (Date.now() - ultToque > 700) fn(); });
+  }
+  toqueRapido($('abrir-total'), abrirTotal);
+  toqueRapido($('abrir-total-topo'), abrirTotal);
   // da página principal vai-se sempre para o separador Contas
-  $('tv-fechar').addEventListener('click', () => { fecharTotal(); irPara('contas'); });
+  toqueRapido($('tv-fechar'), () => { fecharTotal(); irPara('contas'); });
   $('tv-nova-conta').addEventListener('click', () => $('nova-conta').click());
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && TV.aberta) fecharTotal(); });
   $('tv-reveal-all').addEventListener('click', () => {
