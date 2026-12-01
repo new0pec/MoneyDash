@@ -1,6 +1,6 @@
 // Saldo: funciona sem internet com a última versão guardada.
 // Estratégia: rede primeiro (para receber sempre as atualizações), cache se não houver rede.
-const CACHE = 'saldo-v1';
+const CACHE = 'saldo-v2';
 const BASE = ['./', 'index.html', 'app.js', 'vendor/d3-7.9.2.min.js', 'favicon.svg', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,8 @@ self.addEventListener('fetch', e => {
     const cache = await caches.open(CACHE);
     try {
       const res = await fetch(req);
-      if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+      // guarda sem o ?v=… para a cache não crescer a cada versão
+      if (res && res.ok) cache.put(url.origin + url.pathname, res.clone()).catch(() => {});
       return res;
     } catch (err) {
       const hit = await cache.match(req, { ignoreSearch: true });

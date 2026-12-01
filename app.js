@@ -9,7 +9,6 @@
   let PRIV = (() => { try { return localStorage.getItem('saldo.privado') === '1'; } catch (e) { return false; } })();
   const eurR = L.format('$,.2f'), eur0R = L.format('$,.0f');
   const eur = v => PRIV ? '••• €' : eurR(v), eur0 = v => PRIV ? '••• €' : eur0R(v);
-  const k = v => PRIV ? '•' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v));
   const mesLongo = m => { const [y, mm] = m.split('-'); return MES[+mm - 1] + ' ' + y; };
   const mesCurto = m => MES3[+m.split('-')[1] - 1];
   const ico = s => (String(s || '?').replace(/[^\p{L}\p{N}]/gu, '')[0] || '?').toUpperCase();
@@ -405,27 +404,11 @@
     } else if (r) {
       $('delta').replaceChildren(el('span', 'muted', r.periodo === 'ano' ? 'Média mensal de despesas: ' + eur0(r.despesas / Math.max(1, r.meses)) : 'Sem mês anterior para comparar'));
     }
-    drawRing(r);
-    drawBars();
-    drawGroups();
-    drawSoma();
-    drawCats();
-    drawTiles(cs);
-    drawList();
-    drawUltimos();
-    drawRapido();
-    drawFixos();
-    drawPrevisao();
-    drawSemTag();
-    drawMetas();
-    drawSemana();
-    drawKpis();
-    drawDonut();
-    drawAnos();
-    verificaAvisos();
-    drawCalendario();
-    if ($('pg-q').value) pesquisaGlobal($('pg-q').value);
-    drawListas();
+    // Cada cartão desenha-se à parte: um erro num deles não deixa a app em branco
+    const passos = [() => drawRing(r), drawBars, drawGroups, drawSoma, drawCats, () => drawTiles(cs), drawList, drawUltimos, drawRapido, drawFixos,
+      drawPrevisao, drawSemTag, drawMetas, drawSemana, drawKpis, drawDonut, drawAnos, verificaAvisos, drawCalendario,
+      () => { if ($('pg-q').value) pesquisaGlobal($('pg-q').value); }, drawListas];
+    for (const f of passos) { try { f(); } catch (e) { console.error('Erro ao desenhar', f.name || '', e); } }
     if (typeof tvDesenha === 'function' && TV.aberta) tvDesenha();
     else if (!tvJaAbriu && S.rows.length && typeof abrirTotal === 'function') setTimeout(() => { if (!tvJaAbriu) abrirTotal(); }, 0);
   }
@@ -904,7 +887,7 @@
     return out.sort((a, b) => a.prox.localeCompare(b.prox));
   }
   function drawFixos() {
-    const fx = fixos(), hj = hoje();
+    const fx = fixos();
     if (!fx.length) { $('fixos').replaceChildren(el('p', 'empty', 'Ainda não encontrei pagamentos que se repitam todos os meses.')); $('fixos-tot').textContent = ''; return; }
     const quando = f => f.dias < 0 ? 'devia ter sido a ' + (+f.prox.slice(8)) + ' ' + MES3[+f.prox.slice(5, 7) - 1] : f.dias === 0 ? 'hoje' : f.dias === 1 ? 'amanhã' : 'em ' + f.dias + ' dias';
     // do maior para o menor valor
@@ -999,8 +982,15 @@
   $('semtag-btn').addEventListener('click', abrirArrumar);
 
   // ---------- 9. Metas de poupança ----------
+  // Lê valores escritos à portuguesa ou não: 1.234,56 · 1234,56 · 12.5 · 1.500 · −20
+  const numPT = t => {
+    t = String(t || '').replace(/[\s€]/g, '').replace(/−/g, '-'); if (!t) return 0;
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+    return +t;
+  };
   let ME = null;
-  const mesesAte = ate => { const [y, m] = hoje().split('-').map(Number), [y2, m2] = ate.split('-').map(Number); return Math.max(1, (y2 - y) * 12 + (m2 - m) + 1); };
+  const mesesAte = ate => { if (!/^\d{4}-\d{2}/.test(ate || '')) return 1; const [y, m] = hoje().split('-').map(Number), [y2, m2] = ate.split('-').map(Number); return Math.max(1, (y2 - y) * 12 + (m2 - m) + 1); };
   const atualMeta = mt => mt.conta ? ((contas().find(c => c.conta === mt.conta) || {}).saldo || 0) : (+mt.guardado || 0);
   function drawMetas() {
     const ms = M.metas || [];
@@ -1011,10 +1001,10 @@
       const ed = el('button', 'link', 'Editar'); ed.type = 'button'; ed.onclick = () => abrirMeta(mt); top.append(ed);
       const v = el('div', 'sc-v'); v.append(eur(at), el('span', 'meta-de', ' de ' + eur(mt.alvo)));
       const tr = el('div', 'sc-orc'), f = el('i'); f.style.width = fr * 100 + '%'; f.style.background = 'var(--pos)'; tr.append(f);
-      const [ay, am] = mt.ate.split('-');
-      const sub = falta ? 'Até ' + MES[+am - 1] + ' ' + ay + ' · põe de lado ' + eur(falta / n) + ' por mês' : 'Meta cumprida!';
+      const [ay, am] = String(mt.ate || '').split('-');
+      const sub = !falta ? 'Meta cumprida!' : am ? 'Até ' + MES[+am - 1] + ' ' + ay + ' · põe de lado ' + eur(falta / n) + ' por mês' : 'Faltam ' + eur(falta);
       const blocos = [top, v, tr, el('div', 'sc-sub', sub), el('div', 'sc-sub', mt.conta ? 'Segue o saldo de ' + mt.conta : 'Valor posto à mão')];
-      if (!mt.conta) { const b = el('button', 'hs-b meta-add', '+ Pôr de lado'); b.type = 'button'; b.onclick = () => { const t = window.prompt('Quanto puseste de lado para ' + mt.nome + '? (€)'); if (t == null) return; const x = +t.replace(/\s|€/g, '').replace(/\./g, '').replace(',', '.'); if (!(x > 0 || x < 0)) return; mt.guardado = Math.round(((+mt.guardado || 0) + x) * 100) / 100; saveManuais('Meta atualizada'); }; blocos.push(b); }
+      if (!mt.conta) { const b = el('button', 'hs-b meta-add', '+ Pôr de lado'); b.type = 'button'; b.onclick = () => { const t = window.prompt('Quanto puseste de lado para ' + mt.nome + '? (€)'); if (t == null) return; const x = numPT(t); if (!(x > 0 || x < 0)) return; mt.guardado = Math.round(((+mt.guardado || 0) + x) * 100) / 100; saveManuais('Meta atualizada'); }; blocos.push(b); }
       c.append(...blocos); return c;
     }));
   }
@@ -1033,13 +1023,12 @@
     abrir('sh-meta');
   }
   $('me-conta').addEventListener('change', () => { $('me-guard-row').hidden = !!$('me-conta').value; });
-  const numPT = t => { t = String(t || '').trim().replace(/\s|€/g, '').replace(/\./g, '').replace(',', '.'); return t ? +t : 0; };
   $('me-ok').addEventListener('click', () => {
     const nome = $('me-nome').value.trim(), alvo = numPT($('me-alvo').value), ate = $('me-ate').value;
     if (!nome) { $('me-msg').textContent = 'Dá um nome à meta.'; return; }
     if (!(alvo > 0)) { $('me-msg').textContent = 'Escreve o valor que queres juntar, por exemplo 1500.'; return; }
     if (!/^\d{4}-\d{2}$/.test(ate)) { $('me-msg').textContent = 'Escolhe até quando.'; return; }
-    const mt = { id: ME ? ME.id : novoId(), nome, alvo, ate, conta: $('me-conta').value || '', guardado: $('me-conta').value ? 0 : numPT($('me-guard').value) };
+    const mt = { id: ME ? ME.id : novoId(), nome, alvo, ate, conta: $('me-conta').value || '', guardado: $('me-conta').value ? 0 : (numPT($('me-guard').value) || 0) };
     const l = M.metas || [], i = l.findIndex(x => x.id === mt.id);
     M.metas = i >= 0 ? l.map(x => x.id === mt.id ? mt : x) : l.concat(mt);
     fechar('sh-meta'); saveManuais(ME ? 'Meta atualizada' : 'Meta «' + nome + '» criada');
@@ -1391,7 +1380,7 @@
     if (!rows.length) { $('ult-lista').replaceChildren(el('li', 'empty', 'Sem movimentos.')); return; }
     $('ult-lista').replaceChildren(...rows.map(r => {
       const li = el('li', 'tx-wrap'), row = el('div', 'tx'), mid = el('div'); mid.style.minWidth = '0';
-      const [y, m, dd] = r.data.split('-');
+      const [, m, dd] = r.data.split('-');
       mid.append(el('div', 'tx-t', r.categoria), el('div', 'tx-s', [(+dd) + ' ' + MES[+m - 1].slice(0, 3), (r.tags || []).map(t => '#' + t).join(' '), r.conta].filter(Boolean).join(' · ')));
       const ti = el('div', 'tx-ico', ico(r.categoria)); ti.style.background = gcol(r.grupo); aplicaCapa(ti, r.categoria);
       row.append(ti, mid, el('div', 'tx-v' + (r.tipo === 'Transferência' ? ' mov' : r.montante > 0 ? ' pos' : ''), (r.montante > 0 ? '+' : '') + eur(r.montante)));
@@ -1539,7 +1528,7 @@
   }
   const closeSheet = () => { $('sheet').hidden = true; };
 
-  $('open-settings').onclick = () => openSheet();
+  $('aj-dropbox').onclick = () => openSheet();
   $('onboard-settings').onclick = () => openSheet();
   $('cfg-close').onclick = closeSheet;
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
@@ -1827,9 +1816,9 @@
   $('a-img').addEventListener('click', () => { if (!acertoConta) return; const c = acertoConta.conta; fechar('sh-acerto'); const rc = acertoConta; abrirFotos('conta:' + c, 'Imagem de ' + c, () => abrirAcerto(rc)); });
   $('a-ok').addEventListener('click', () => {
     const txt = $('a-valor').value.replace(/\s/g, '').replace(/−/g, '-');
-    const v = parseFloat(/,/.test(txt) ? txt.replace(/\.(?=\d{3})/g, '').replace(',', '.') : txt);
+    const v = txt ? numPT(txt) : NaN;
     const lt = $('a-limite').value.replace(/\s/g, '');
-    const lim = lt ? parseFloat(/,/.test(lt) ? lt.replace(/\.(?=\d{3})/g, '').replace(',', '.') : lt) : 0;
+    const lim = lt ? numPT(lt) : 0;
     if (lt && !(lim >= 0)) { $('a-msg').textContent = 'O limite tem de ser um número, por exemplo 500.'; return; }
     M.limites = M.limites || {}; M.limites[acertoConta.conta] = Math.round(lim * 100) / 100;
     if (!txt) { fechar('sh-acerto'); saveManuais('Limite de ' + acertoConta.conta + ' guardado'); return; }
@@ -1848,27 +1837,16 @@
 
   // ---------- Vista "Total disponível" (como o Saldo Positivo) ----------
   const TV = { revelados: new Set(), aberta: false };
-  const TV_AVISO = 500, TV_PERIGO = 100, TV_DIAS = 14, TV_MASK = '•••••';
+  const TV_AVISO = 500, TV_PERIGO = 100, TV_MASK = '•••••';
   const TV_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   const TV_EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
   const tvPct = new Intl.NumberFormat('pt-PT', { style: 'percent', maximumFractionDigits: 0 });
   const tvEuro = (v, esc) => esc ? TV_MASK : eur(v);
-  const tvDelta = (v, esc) => esc ? TV_MASK : (v > 0 ? '+' : '') + eur(v);
   const TV_ESTADO = { '': 'Saudável', warning: 'Atenção', danger: 'Baixo' };
   const tvEstado = v => v < TV_PERIGO ? 'danger' : v < TV_AVISO ? 'warning' : '';
   const TV_GENERICAS = new Set(['conta', 'contas', 'cc', 'c', 'cartao', 'corrente', 'ordem', 'poupanca', 'ordenado', 'de', 'do', 'da', 'e', 'a', 'o']);
   const tvNorm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const tvInicial = nome => { const w = nome.split(/[\s./\\()\-–—,:;|]+/).filter(Boolean).find(x => x.length > 1 && !TV_GENERICAS.has(tvNorm(x))); return ((w || nome).match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase(); };
-  const tvDiaFmt = new Intl.DateTimeFormat('pt-PT', { weekday: 'short', day: '2-digit', month: '2-digit' });
-  const tvDia = d => tvDiaFmt.format(new Date(d + 'T12:00:00')).replace('.', '');
-  const TV_EPS = 0.005, tvDir = d => d > TV_EPS ? 'up' : d < -TV_EPS ? 'down' : 'flat';
-  const TV_DIR = { up: 'subiu', down: 'desceu', flat: 'sem alteração' };
-  function tvDias() { const out = [], d = new Date(); for (let i = TV_DIAS - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() - i, 12); out.push(isoDia(x)); } return out; }
-  function tvVariacoes(conta) {
-    const dias = tvDias(), m = new Map(dias.map(d => [d, 0]));
-    for (const r of S.rows) if ((conta == null || r.conta === conta) && m.has(r.data)) m.set(r.data, m.get(r.data) + r.montante);
-    return dias.map(d => ({ d, delta: Math.round(m.get(d) * 100) / 100 }));
-  }
   // saldo total de cada dia (contas ativas), recuando a partir de hoje
   TV.dias = +(store.get('saldo.tv.dias') || 30);
   function tvSerie(n, conta) {
@@ -1939,33 +1917,9 @@
     const w2 = el('span', 'tv-mini-w'); w2.append(svg, el('small', 'tv-mini-d ' + dir, dir === 'flat' ? '=' : (dir === 'up' ? '▲ ' : '▼ ') + (esc ? '' : eur0(Math.abs(d)))));
     return w2;
   }
-  function tvBarras(changes, nome, esc) {
-    const n = changes.length, slot = 10, bw = 6, h = 32, mid = h / 2, room = mid - 2;
-    const maxAbs = Math.max(...changes.map(c => Math.abs(c.delta)), TV_EPS), conta = { up: 0, down: 0, flat: 0 };
-    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', 'tv-spark'); svg.setAttribute('viewBox', `0 0 ${n * slot} ${h}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('role', 'img');
-    const base = document.createElementNS(ns, 'line'); base.setAttribute('class', 'base'); base.setAttribute('x1', 0); base.setAttribute('x2', n * slot); base.setAttribute('y1', mid); base.setAttribute('y2', mid); svg.append(base);
-    changes.forEach((c, i) => {
-      const dir = tvDir(c.delta); conta[dir]++;
-      const len = dir === 'flat' ? 2 : Math.max(3, Math.sqrt(Math.abs(c.delta) / maxAbs) * room);
-      const r = document.createElementNS(ns, 'rect');
-      r.setAttribute('class', dir); r.setAttribute('x', i * slot + (slot - bw) / 2); r.setAttribute('y', dir === 'flat' ? mid - 1 : dir === 'down' ? mid : mid - len);
-      r.setAttribute('width', bw); r.setAttribute('height', len); r.setAttribute('rx', 1.5);
-      r.dataset.tip = tvDia(c.d) + ': ' + (esc ? TV_DIR[dir] : dir === 'flat' ? 'sem alteração' : tvDelta(c.delta));
-      svg.append(r);
-    });
-    svg.setAttribute('aria-label', `Evolução diária de ${nome}: ${conta.up} ${conta.up === 1 ? 'dia' : 'dias'} a subir, ${conta.down} a descer, ${conta.flat} sem alteração`);
-    return svg;
-  }
-  function tvTendencia(changes, esc) {
-    const delta = d3.sum(changes, c => c.delta), up = changes.filter(c => tvDir(c.delta) === 'up').length, down = changes.filter(c => tvDir(c.delta) === 'down').length;
-    const s = el('span'); s.append(el('span', null, tvDelta(delta, esc)), ' em ' + changes.length + ' dias · ', el('span', 'tv-up', up + ' a subir'), ', ', el('span', 'tv-down', down + ' a descer'));
-    return s;
-  }
   const tvBotaoOlho = (chave, esc, nome) => { const b = el('button', 'tv-reveal'); b.type = 'button'; b.dataset.tvreveal = chave; b.setAttribute('aria-pressed', String(!esc)); const l = (esc ? 'Mostrar' : 'Esconder') + ' saldo ' + nome; b.setAttribute('aria-label', l); b.title = l; b.innerHTML = esc ? TV_EYE_OFF : TV_EYE; return b; };
   function tvDesenha() {
     if (!TV.aberta) return;
-    tvEscondeDica();
     const itens = contasAtivas(), total = d3.sum(itens, i => i.saldo), chaves = ['__total', ...itens.map(i => i.conta)];
     const todos = chaves.every(k => TV.revelados.has(k));
     const ra = $('tv-reveal-all'), la = todos ? 'Esconder todos os saldos' : 'Mostrar todos os saldos';
@@ -1982,8 +1936,7 @@
     const hh = $('tv-total').querySelector('.tv-hero-head'); hh.replaceChild(tvBotaoOlho('__total', escT, 'total'), hh.querySelector('.tv-reveal'));
     $('tv-total-amount').textContent = tvEuro(total, escT);
     const atencao = itens.filter(i => tvEstado(i.disponivel)).length, st = tvEstado(total);
-    $('tv-total-meta').replaceChildren(el('span', 'tv-st ' + st, TV_ESTADO[st]), el('span', null, '· ' + itens.length + ' contas' + (atencao ? ' · ' + atencao + ' a precisar de atenção' : '')));
-    const varT = tvVariacoes(null);
+    $('tv-total-meta').replaceChildren(el('span', 'tv-st ' + st, TV_ESTADO[st]), el('span', 'tv-meta-l', itens.length + ' contas' + (atencao ? ' · ' + atencao + ' a precisar de atenção' : '')));
     $('tv-total-trend').replaceChildren(tvLinha(escT));
     const positivos = d3.sum(itens, i => Math.max(i.saldo, 0)), cor = idx => `var(--s${(idx % 6) + 1})`;
     const quotas = itens.map(i => positivos > 0 ? Math.max(i.saldo, 0) / positivos : 0);
@@ -1996,7 +1949,7 @@
       const tile = el('span', 'tv-tile', tvInicial(i.conta)); tile.setAttribute('aria-hidden', 'true'); aplicaCapa(tile, 'conta:' + i.conta);
       const txt = el('span', 'tv-text'), sub = el('span', 'tv-sub');
       sub.append(el('span', 'tv-st ' + st, TV_ESTADO[st]), el('span', null, '· ' + tvPct.format(quotas[idx])));
-      if (i.limite > 0) sub.append(el('span', 'tv-disp', '· disponível ' + tvEuro(i.disponivel, esc)));
+      if (i.limite > 0) sub.append(el('span', 'tv-disp', 'Disponível ' + tvEuro(i.disponivel, esc)));
       let nota = 'Calculado'; if (i.acerto) { const d = new Date(i.acerto.em); nota = 'Acertado a ' + d.getDate() + ' ' + MES3[d.getMonth()]; }
       const notaEl = el('span', 'tv-nota' + (i.acerto ? ' ok' : ''), nota);
       txt.append(el('span', 'tv-name', i.conta), sub, notaEl);
@@ -2008,14 +1961,13 @@
       li.append(tile, txt, dir, acoes);
       li.classList.add('tv-click'); li.tabIndex = 0; li.setAttribute('aria-label', 'Ver movimentos de ' + i.conta);
       const ir = () => { fecharTotal(); verConta(i.conta); };
-      li.addEventListener('click', e => { if (!e.target.closest('button, .tv-spark')) ir(); });
+      li.addEventListener('click', e => { if (!e.target.closest('button')) ir(); });
       li.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === li) { e.preventDefault(); ir(); } });
       return li;
     }));
-    tvMarcaTab();
   }
   function abrirTotal() { tvJaAbriu = true; TV.aberta = true; $('tv').hidden = false; $('tv').scrollTop = 0; tvDesenha(); }
-  function fecharTotal() { TV.aberta = false; TV.revelados.clear(); $('tv').hidden = true; tvEscondeDica(); }
+  function fecharTotal() { TV.aberta = false; TV.revelados.clear(); $('tv').hidden = true; }
   $('abrir-total').addEventListener('click', abrirTotal);
   $('abrir-total-topo').addEventListener('click', abrirTotal);
   // da página principal vai-se sempre para o separador Contas
@@ -2031,31 +1983,7 @@
     const b = e.target.closest('[data-tvreveal]');
     if (b) { const k = b.dataset.tvreveal; TV.revelados.has(k) ? TV.revelados.delete(k) : TV.revelados.add(k); tvDesenha();
       const de = [...$('tv').querySelectorAll('[data-tvreveal]')].find(x => x.dataset.tvreveal === k); if (de) de.focus(); return; }
-    const svg = e.target.closest('.tv-spark'); if (svg) tvMostraDica(svg, e.clientX, true); else tvEscondeDica();
   });
-  let tvTimer = null, tvHover = false;
-  function tvEscondeDica() { $('tv-tip').classList.remove('show'); $('tv').querySelectorAll('.tv-spark.has-active').forEach(s => { s.classList.remove('has-active'); s.querySelectorAll('rect.active').forEach(r => r.classList.remove('active')); }); }
-  function tvMostraDica(svg, x, auto) {
-    const bars = [...svg.querySelectorAll('rect[data-tip]')]; if (!bars.length) return;
-    let best = bars[0], dist = Infinity;
-    for (const b of bars) { const r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); if (d < dist) { dist = d; best = b; } }
-    tvEscondeDica(); svg.classList.add('has-active'); best.classList.add('active');
-    const tip = $('tv-tip'); tip.textContent = best.dataset.tip; tip.classList.add('show');
-    const br = best.getBoundingClientRect(), sr = svg.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
-    tip.style.left = Math.min(Math.max(8, br.left + br.width / 2 - tw / 2), window.innerWidth - tw - 8) + 'px';
-    tip.style.top = (sr.top - th - 8 > 8 ? sr.top - th - 8 : sr.bottom + 8) + 'px';
-    clearTimeout(tvTimer); tvHover = !auto; if (auto) tvTimer = setTimeout(tvEscondeDica, 3000);
-  }
-  $('tv').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const s = e.target.closest('.tv-spark'); if (s) tvMostraDica(s, e.clientX, false); else if (tvHover) tvEscondeDica(); });
-  const tvTabs = [...document.querySelectorAll('.tv-tab')];
-  function tvMarcaTab() {
-    const tv = $('tv'), linha = window.innerHeight * 0.4; let atual = 'tv-total';
-    for (const t of tvTabs) { const sec = $(t.dataset.section); if (sec && sec.getBoundingClientRect().top < linha) atual = t.dataset.section; }
-    if (tv.scrollTop + tv.clientHeight >= tv.scrollHeight - 4) atual = tvTabs[tvTabs.length - 1].dataset.section;
-    for (const t of tvTabs) t.setAttribute('aria-current', String(t.dataset.section === atual));
-  }
-  $('tv').addEventListener('scroll', () => { tvEscondeDica(); tvMarcaTab(); }, { passive: true });
-  tvTabs.forEach(t => t.addEventListener('click', e => { e.preventDefault(); const sec = $(t.dataset.section); if (sec) $('tv').scrollTo({ top: sec.offsetTop - 12, behavior: reduce ? 'auto' : 'smooth' }); }));
 
   // ---------- Capas das categorias (imagens da pasta Photos no Dropbox) ----------
   const CAPA_KEY = 'saldo.capas.cache';
@@ -2291,8 +2219,8 @@
     const nome = $('so-nome').value.trim();
     if (!nome) { $('so-msg').textContent = 'Dá um nome a esta soma, por exemplo Comida.'; return; }
     if (!SE.tags.size) { $('so-msg').textContent = 'Escolhe pelo menos uma hashtag.'; return; }
-    const limTxt = $('so-lim').value.trim().replace(/\s|€/g, '').replace(/\./g, '').replace(',', '.');
-    const limite = limTxt ? +limTxt : 0;
+    const limTxt = $('so-lim').value.trim();
+    const limite = limTxt ? numPT(limTxt) : 0;
     if (limTxt && !(limite >= 0)) { $('so-msg').textContent = 'O limite tem de ser um número, por exemplo 350.'; return; }
     const sm = { id: SE.id || novoId(), nome, tags: [...SE.tags] }; if (limite > 0) sm.limite = Math.round(limite * 100) / 100;
     const lst = M.somas || [], i = lst.findIndex(x => x.id === sm.id);
