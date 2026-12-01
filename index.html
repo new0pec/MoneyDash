@@ -1,12 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-PT" data-esc="light">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.dropboxusercontent.com; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6efe9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#140c10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f1e7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Saldo">
@@ -18,8 +17,6 @@
 <script src="vendor/d3-7.9.2.min.js"></script>
 <style>
 :root{--pos:#1a7f37;--neg:#d70015;--pos-txt:#fff;--ac:#E8730C;--ac-ink:#B4540A;--ac-txt:#fff;--bg1:#FF9F0A;--bg2:#FF2D55;--bg3:#BF2D7A;--o1:#FFD60A;--o2:#FF9F0A;--o3:#FF2D55;--o4:#D63384;--fg:#1c1c1e;--muted:#6e6e73;--panel:#ffffff;--line:rgba(0,0,0,.1);--page:#fbf3ee;color-scheme:light dark}
-@media (prefers-color-scheme:dark){html:not([data-esc=light]){--fg:#f5f5f7;--ac:#FF9F0A;--ac-ink:#FFB340;--ac-txt:#2a1600;--pos:#30D158;--neg:#FF6961;--pos-txt:#03240f;--muted:#a1a1a6;--panel:#1c1c1e;--line:rgba(255,255,255,.12);--page:#140c10}}
-html[data-esc=dark]{--fg:#f5f5f7;--ac:#FF9F0A;--ac-ink:#FFB340;--ac-txt:#2a1600;--pos:#30D158;--neg:#FF6961;--pos-txt:#03240f;--muted:#a1a1a6;--panel:#1c1c1e;--line:rgba(255,255,255,.12);--page:#140c10}
 *{box-sizing:border-box}
 html{background:var(--page);height:100%;overflow:hidden;overscroll-behavior:none}
 body{margin:0;background:transparent;height:100%;overflow:hidden;overscroll-behavior:none}
@@ -539,12 +536,6 @@ body.tab-ajustes .fab,body.sem-dados .tabbar{display:none}
 .donut-leg i{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
 .donut-leg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .donut-leg b{font-variant-numeric:tabular-nums}
-.temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:6px}
-.tema{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);padding:8px 10px;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.tema[aria-checked="true"]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
-.tema .tm-d{display:flex;gap:3px;flex:0 0 auto}
-.tema .tm-d i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(128,128,128,.35)}
-.tema span{font-size:13.5px;font-weight:600;min-width:0;line-height:1.2}
 .aj-sw{-webkit-appearance:none;appearance:none;width:50px;height:30px;flex:0 0 50px;border-radius:999px;background:color-mix(in srgb,var(--fg) 18%,transparent);position:relative;cursor:pointer;margin:0;transition:background .2s}
 .aj-sw::after{content:'';position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .2s}
 .aj-sw:checked{background:var(--pos)}
@@ -609,9 +600,7 @@ body.fab-fora .fab{transform:translateY(24px) scale(.8);opacity:0;pointer-events
 .aj small{font-size:13.5px;line-height:1.35}
 #ajustes{background:transparent;border:0;box-shadow:none;padding:0}
 #ajustes>.card-head{padding:0 4px}
-#ajustes .temas{padding:0}
 .total-card .total-lim,.total-card .tv-ver{font-weight:700}
-.tema{border-radius:16px;background:color-mix(in srgb,var(--panel) 60%,transparent)}
 
 .tile-ico,.tx-ico,.rq-ico,.cat-ico,.mf-ico,.a-foto,.tv-tile{text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .toast.com-acao{pointer-events:auto;white-space:nowrap;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px}
@@ -622,7 +611,7 @@ body.fab-fora .fab{transform:translateY(24px) scale(.8);opacity:0;pointer-events
 :root{--bc:color-mix(in srgb,var(--ac) 42%,transparent)}
 /* ===== Cartões dentro de cartões: outra cor para se destacarem ===== */
 :root{--card2:color-mix(in srgb,var(--ac) 9%,color-mix(in srgb,var(--fg) 4%,var(--panel)))}
-.card :is(.scard,.rq,.tema,.ar-mv,.sm-st,.ini-total,.anos-t),.sheet :is(.scard,.sm-st,.ar-mv),.aj-lista .tema{background:var(--card2)!important;border-color:color-mix(in srgb,var(--ac) 30%,var(--line))!important}
+.card :is(.scard,.rq,.ar-mv,.sm-st,.ini-total,.anos-t),.sheet :is(.scard,.sm-st,.ar-mv){background:var(--card2)!important;border-color:color-mix(in srgb,var(--ac) 30%,var(--line))!important}
 .card .scard{box-shadow:0 2px 8px -4px rgba(0,0,0,.18)}
 /* ===== Painel e Contas em grelha: cada bloco inteiro ou meia largura ===== */
 body.tab-inicio #app,body.tab-contas #app{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}
@@ -874,8 +863,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
     <section class="card" id="ajustes" data-tab="ajustes">
       <div class="card-head"><h2>Ajustes</h2></div>
-      <h3 class="sh-sub">Tema</h3>
-      <div class="temas" id="temas" role="radiogroup" aria-label="Tema"></div>
       <h3 class="sh-sub">Geral</h3>
       <div class="aj-lista">
         <label class="aj"><span class="aj-i">!</span><span><b>Avisos de orçamento</b><small id="avisos-sub">Avisa quando uma soma chega a 80% e a 100% do limite</small></span><input type="checkbox" class="aj-sw" id="avisos"></label>
@@ -1179,6 +1166,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612011741"></script>
+<script src="app.js?v=202612011753"></script>
 </body>
 </html>

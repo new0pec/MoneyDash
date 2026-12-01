@@ -1217,13 +1217,8 @@
   aplicaPrivado();
 
   // ---------- Temas ----------
-  // Meia-noite neon (escuro) + 5 temas claros. Nos claros o topo é liso e da cor da barra das horas, como no nuvifit
+  // Tema único: Areia e mar. Topo liso da mesma cor da barra das horas, como no nuvifit
   const TEMAS = [
-    { id: 'neon', nome: 'Meia-noite neon', page: '#05060a', panel: '#10111a', fg: '#f5f7ff', muted: '#8f93a8', ac: '#00E5FF', acTxt: '#001018', bg: ['#00E5FF', '#FF2E93', '#6d28d9'], o: ['#00E5FF', '#FF2E93', '#6d28d9', '#00E5FF'], esc: 1 },
-    { id: 'nevoa', nome: 'Névoa', nuvi: 1, page: '#eef2f8', panel: '#ffffff', fg: '#14213d', muted: '#5d6885', ac: '#2f6bff', acTxt: '#fff', ink: '#1f4fd6', hneg: '#ffd0cc', bc: 'rgba(47,107,255,.35)', g: 'linear-gradient(135deg,#4f86ff,#2450d8)', hero: '#ffffff', soft: '#dfe7f5', d: ['#eef2f8', '#2450d8', '#2f6bff'] },
-    { id: 'pessego', nome: 'Pêssego', nuvi: 1, page: '#fff3ea', panel: '#ffffff', fg: '#3a2418', muted: '#7e6152', ac: '#e8612c', acTxt: '#fff', ink: '#b8461a', hneg: '#ffe0d0', bc: 'rgba(232,97,44,.38)', g: 'linear-gradient(135deg,#ee7440,#c9481c)', hero: '#ffffff', soft: '#fbe3d3', d: ['#fff3ea', '#e2572a', '#e8612c'] },
-    { id: 'menta', nome: 'Menta', nuvi: 1, page: '#eaf7f2', panel: '#ffffff', fg: '#12332a', muted: '#52716a', ac: '#0e9f7e', acTxt: '#fff', ink: '#0a7a61', hneg: '#ffe0dc', bc: 'rgba(14,159,126,.38)', g: 'linear-gradient(135deg,#17a985,#0a7a61)', hero: '#ffffff', soft: '#d5efe5', d: ['#eaf7f2', '#0b8a6d', '#0e9f7e'] },
-    { id: 'lavanda', nome: 'Lavanda', nuvi: 1, page: '#f3f0fc', panel: '#ffffff', fg: '#261f45', muted: '#645d8a', ac: '#6d4aff', acTxt: '#fff', ink: '#5532e0', hneg: '#ffd6e4', bc: 'rgba(109,74,255,.35)', g: 'linear-gradient(135deg,#8763ff,#5532e0)', hero: '#ffffff', soft: '#e5def8', d: ['#f3f0fc', '#5b36e8', '#6d4aff'] },
     { id: 'areia-mar', nome: 'Areia e mar', nuvi: 1, page: '#f6f1e7', panel: '#ffffff', fg: '#2e2a22', muted: '#6f6656', ac: '#0e7c86', acTxt: '#fff', ink: '#0b6870', hneg: '#ffe2d6', bc: 'rgba(14,124,134,.35)', g: 'linear-gradient(135deg,#1ba3ae,#0b6870)', hero: '#ffffff', soft: '#ece3d1', d: ['#f6f1e7', '#0b6870', '#0e7c86'] }
   ];
   TEMAS.forEach(t => { if (!t.d) t.d = [t.panel, t.ac, t.bg[1]]; });
@@ -1241,7 +1236,6 @@
       document.documentElement.style.background = hex; document.documentElement.style.setProperty('--barra', hex);
     });
   }
-  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', corBarraTopo); } catch (e) {}
   function aplicaTema(id) {
     const t = TEMAS.find(x => x.id === id) || TEMAS[0];
     let st = document.getElementById('tema-css'); if (!st) { st = document.createElement('style'); st.id = 'tema-css'; document.head.appendChild(st); }
@@ -1256,15 +1250,8 @@
     // os temas claros/escuros mandam também nos ecrãs que seguiam o modo do iPhone (ecrã do saldo, teclado, formulário)
     if (t.page) document.documentElement.dataset.esc = t.esc ? 'dark' : 'light'; else delete document.documentElement.dataset.esc;
     corBarraTopo();
-    $('temas').querySelectorAll('.tema').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === t.id)));
   }
-  $('temas').replaceChildren(...TEMAS.map(t => {
-    const b = el('button', 'tema'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.id = t.id;
-    const d = el('span', 'tm-d'); d.append(...t.d.map(c => { const i = el('i'); i.style.background = c; return i; }));
-    b.append(d, el('span', '', t.nome)); b.onclick = () => { store.set('saldo.tema', t.id); aplicaTema(t.id); };
-    return b;
-  }));
-  { const g = store.get('saldo.tema'); const id = TEMAS.some(t => t.id === g) ? g : 'neon'; if (id !== g) store.set('saldo.tema', id); aplicaTema(id); }
+  store.del('saldo.tema'); aplicaTema('areia-mar');
 
   // ---------- Comparar anos ----------
   (() => { const s2 = $('anos-mes'); s2.replaceChildren(el('option', '', 'Ano inteiro'), ...MES.map((m, i) => { const o = el('option', '', m[0].toUpperCase() + m.slice(1)); o.value = pad2(i + 1); return o; })); s2.options[0].value = ''; s2.onchange = drawAnos; })();
