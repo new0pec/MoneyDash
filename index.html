@@ -55,7 +55,7 @@ main.ios .card.glass,main.ios .sec-wrap .glass,#tv-total,.tv-list,.tv-distbox,.t
 .btn.busy svg{animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .icon-btn{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
-.controls{position:sticky;top:calc(-1 * max(env(safe-area-inset-top),20px));z-index:5;padding-top:12px!important;margin:0 -14px;padding-left:14px!important;padding-right:14px!important;background:color-mix(in srgb,var(--page) 82%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:0 0 20px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0 12px}
+.controls{position:sticky;top:calc(4px - max(env(safe-area-inset-top),20px));z-index:5;margin:0 0 14px;padding:12px;border-radius:26px;border:1px solid var(--bc,var(--line));background:color-mix(in srgb,var(--panel) 88%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 10px 24px -12px rgba(0,0,0,.5);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1 1 320px;min-width:0;padding:4px;border-radius:999px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s}
@@ -511,7 +511,10 @@ body.tab-ajustes .fab,body.sem-dados .tabbar{display:none}
 .painel-top{display:flex;justify-content:flex-end;margin:-6px 0 8px}
 #app{display:flex;flex-direction:column}
 #app>*{min-width:0}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-bottom:14px}
+.kpis .kpi{margin:0}
+.controls .chips{flex:1 1 100%;min-width:0}
+.controls .pill{flex:1 1 0;min-width:0}
 @media (min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .kpi small{font-size:12px;color:var(--muted)}
@@ -563,7 +566,7 @@ body.tab-ajustes .fab,body.sem-dados .tabbar{display:none}
 .tabbar svg{filter:drop-shadow(0 1.5px 1.5px rgba(60,40,20,.22));transition:transform .35s var(--spring)}
 .tabbar button[aria-selected="true"]{color:var(--ac-ink,var(--ac));background:color-mix(in srgb,var(--panel) 80%,transparent);box-shadow:inset 0 0 0 1px var(--ac),0 4px 12px -4px rgba(0,0,0,.12);border:0}
 .tabbar button[aria-selected="true"] svg{transform:translateY(-1px) scale(1.06)}
-@media (max-width:360px){.mf-pill{font-size:13px;padding:6px 5px}#f-data{width:112px}#f-hora{width:62px}.head-actions .btn span{display:none}.head-actions .btn{padding:0 11px}.tabbar{left:10px;right:10px;padding:0 4px}.tabbar button{padding:6px 3px;font-size:10px}}
+@media (max-width:360px){.controls .pill{font-size:13px;padding:0 8px}.kpi b{font-size:clamp(16px,5.4vw,22px)}.mf-pill{font-size:13px;padding:6px 5px}#f-data{width:112px}#f-hora{width:62px}.head-actions .btn span{display:none}.head-actions .btn{padding:0 11px}.tabbar{left:10px;right:10px;padding:0 4px}.tabbar button{padding:6px 3px;font-size:10px}}
 .fab{bottom:calc(max(env(safe-area-inset-bottom),18px) + 80px)}
 .toast{bottom:calc(max(env(safe-area-inset-bottom),18px) + 150px)}
 .hsoma{position:static;background:color-mix(in srgb,var(--fg) 5%,transparent);margin-top:12px}
@@ -611,7 +614,9 @@ body.tab-inicio #app>[data-bloco].meia,body.tab-contas #app>[data-bloco].meia{gr
 [data-bloco].meia .tiles{grid-template-columns:1fr}
 [data-bloco].meia .donut-wrap{flex-direction:column}
 .contas-top{margin-top:12px!important}
-.contas-top .top-acoes{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 12px}
+.contas-top .top-acoes{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px}
+#abrir-total{margin-top:0;margin-bottom:14px}
+#notas{margin-top:0}
 .contas-lista{margin-bottom:14px}
 .tiles.ocultas .tile{opacity:.55}
 #ver-ocultas{margin:10px 2px 0}
@@ -1151,6 +1156,6 @@ body:not(.tab-contas) :is(.head-actions,#lede,.src-row,#pg){display:none}
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612011059"></script>
+<script src="app.js?v=202612011109"></script>
 </body>
 </html>
