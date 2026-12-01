@@ -1953,7 +1953,8 @@
   function fecharTotal() { TV.aberta = false; TV.revelados.clear(); $('tv').hidden = true; tvEscondeDica(); }
   $('abrir-total').addEventListener('click', abrirTotal);
   $('abrir-total-topo').addEventListener('click', abrirTotal);
-  $('tv-fechar').addEventListener('click', fecharTotal);
+  // da página principal vai-se sempre para o separador Contas
+  $('tv-fechar').addEventListener('click', () => { fecharTotal(); irPara('contas'); });
   $('tv-nova-conta').addEventListener('click', () => $('nova-conta').click());
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && TV.aberta) fecharTotal(); });
   $('tv-reveal-all').addEventListener('click', () => {
