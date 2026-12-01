@@ -1987,8 +1987,27 @@
   const CAPA_KEY = 'saldo.capas.cache';
   const fotosPasta = () => folder() + '/Photos';
   let capaCache = (() => { try { return JSON.parse(store.get(CAPA_KEY) || '{}'); } catch (e) { return {}; } })();
-  const guardaCapaCache = () => { try { store.set(CAPA_KEY, JSON.stringify(capaCache)); } catch (e) { capaCache = {}; } };
-  const capaDe = cat => { const p = M.capas && M.capas[cat]; return p && capaCache[p.toLowerCase()] || null; };
+  // Se o telemóvel não tiver espaço para guardar as miniaturas, ficam na memória na mesma (antes apagavam-se todas)
+  const guardaCapaCache = () => { try { store.set(CAPA_KEY, JSON.stringify(capaCache)); } catch (e) { try { store.del(CAPA_KEY); } catch (e2) {} } };
+  // Encontra a imagem de um comerciante/conta mesmo quando o MoneyStats escreve o nome de outra forma:
+  // ".Conta Ordenado" usa a de "Conta Ordenado", ".ActivoBank C.C." e "WiZink C.C." usam a da conta, "Medis" a de "Médis"…
+  const capaNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^conta:/, '').replace(/[^a-z0-9+&]/g, '');
+  let capaIdx = null, capaIdxDe = null;
+  function capaChave(cat) {
+    const cs = M.capas; if (!cs || !cat) return null;
+    if (cs[cat]) return cat;
+    if (capaIdxDe !== cs) {
+      capaIdx = new Map(); capaIdxDe = cs;
+      // primeiro as dos comerciantes, depois as das contas (quando há os dois nomes, ganha o comerciante)
+      for (const k of Object.keys(cs).sort((a, b) => a.startsWith('conta:') - b.startsWith('conta:'))) { const n = capaNorm(k); if (n && !capaIdx.has(n)) capaIdx.set(n, k); }
+    }
+    const n = capaNorm(cat); if (!n) return null;
+    if (capaIdx.has(n)) return capaIdx.get(n);
+    // ".Revolut" → a única conta que começa por "Revolut"
+    if (n.length >= 4) { const c = [...capaIdx].filter(([k, v]) => v.startsWith('conta:') && k.startsWith(n)); if (c.length) return c[0][1]; }
+    return null;
+  }
+  const capaDe = cat => { const k = capaChave(cat); const p = k && M.capas[k]; return p && capaCache[p.toLowerCase()] || null; };
   // Põe a capa (se houver) dentro de um ícone; senão deixa a inicial colorida
   function aplicaCapa(elIco, cat) {
     const url = capaDe(cat); if (!url) return elIco;
@@ -2035,7 +2054,7 @@
     $('cp-list').replaceChildren(...cats.map(c => {
       const b = el('button', 'mf-row'); b.type = 'button';
       const t = el('span', 'mf-ico', ico(c)); t.style.background = gcol(grupoDe(c, '', 'Despesa')); t.style.color = '#fff'; t.style.fontWeight = '700'; aplicaCapa(t, c);
-      b.append(t, el('span', 'mf-lab', c), el('span', 'mf-val', M.capas && M.capas[c] ? 'Com capa' : 'Sem capa'), el('span', 'mf-chev', '›'));
+      b.append(t, el('span', 'mf-lab', c), el('span', 'mf-val', M.capas && M.capas[c] ? 'Com capa' : capaChave(c) ? 'Usa a de ' + capaChave(c).replace(/^conta:/, '') : 'Sem capa'), el('span', 'mf-chev', '›'));
       b.onclick = () => abrirFotos(c);
       return b;
     }));
