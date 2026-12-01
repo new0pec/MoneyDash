@@ -479,7 +479,7 @@ span.mf-num{color:var(--muted);font-weight:500}
 .fx-v{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .fx-x{border:0;background:transparent;color:var(--muted);font-size:20px;width:28px;height:28px;border-radius:50%;cursor:pointer}
 .fx .rq-t small{white-space:normal}
-body:not(.tab-inicio) #lede{display:none}
+
 .fx-tot{font-size:13px;color:var(--muted);margin:8px 0 0}
 .pv-l{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:5px 0}
 .pv-l b{font-variant-numeric:tabular-nums}
@@ -676,7 +676,8 @@ body.editando #app>.kpis.bloco-off{display:grid!important}
 .gc-row button:disabled{opacity:.3}
 .gc-row .gc-del{color:var(--neg)}
 /* botões do topo e pesquisa só no Painel */
-body:not(.tab-contas) .head-actions,body:not(.tab-inicio) #pg{display:none}
+/* botões, resumo do ano, data dos dados e pesquisa: só no separador Contas */
+body:not(.tab-contas) :is(.head-actions,#lede,.src-row,#pg){display:none}
 .ml-nav{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
 .ml-b{width:30px;height:30px;border-radius:50%;border:0;background:color-mix(in srgb,var(--fg) 8%,transparent);color:inherit;font-size:18px;line-height:1;cursor:pointer}
 .ml-b:disabled{opacity:.3}
@@ -1192,6 +1193,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612010810"></script>
+<script src="app.js?v=202612010812"></script>
 </body>
 </html>
