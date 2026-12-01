@@ -2071,35 +2071,53 @@
     }));
     abrir('sh-capas');
   }
+  const nomeFoto = n => String(n || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function fotoQuadro(url) { const q = el('span', 'fo-q'); if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; im.loading = 'lazy'; q.append(im); } return q; }
   async function abrirFotos(cat, titulo, depois) {
-    const volta = depois || abrirCapas, nomeC = cat.replace(/^conta:/, '');
+    const volta = depois || abrirCapas, nomeC = cat.replace(/^conta:/, ''), eConta = cat.startsWith('conta:');
     $('fo-title').textContent = titulo || 'Capa de ' + cat; $('fo-msg').textContent = '';
-    const grelha = $('fo-grid'); grelha.replaceChildren(); abrir('sh-fotos');
-    const sem = el('button', 'fo-item fo-sem', cat.startsWith('conta:') ? 'Sem imagem' : 'Sem capa'); sem.type = 'button';
-    sem.onclick = () => { if (M.capas) delete M.capas[cat]; fechar('sh-fotos'); volta(); saveManuais('Imagem removida'); };
-    grelha.append(sem);
+    const grelha = $('fo-grid'), busca = $('fo-busca'); grelha.replaceChildren(); busca.value = ''; busca.hidden = true;
+    const atual = M.capas && M.capas[cat];
+    // Cabeçalho: imagem atual + botão para tirar
+    const cab = $('fo-cab'), urlAtual = atual && (fotosThumbs[atual.toLowerCase()] || capaCache[atual.toLowerCase()]);
+    const qAtual = fotoQuadro(urlAtual);
+    const txt = el('span', 'fo-cab-txt'); txt.append(el('b', null, nomeC), el('span', null, atual ? nomeFoto(atual.split('/').pop()) : (eConta ? 'Sem imagem' : 'Sem capa')));
+    const partesCab = [qAtual, txt];
+    if (atual) { const t = el('button', 'fo-tirar', 'Tirar'); t.type = 'button'; t.onclick = () => { if (M.capas) delete M.capas[cat]; fechar('sh-fotos'); volta(); saveManuais('Imagem removida'); }; partesCab.push(t); }
+    cab.replaceChildren(...partesCab);
+    abrir('sh-fotos');
     if (!ligado()) { $('fo-msg').textContent = 'Liga o Dropbox em Ajustes para ver as fotos.'; return; }
     let fotos;
     try { fotos = await carregaFotos(); } catch (e) { $('fo-msg').textContent = /not_found/.test(e.summary || '') ? 'Não encontrei a pasta ' + fotosPasta() + '. Cria-a no Dropbox e põe lá as fotos.' : e.message; return; }
     if (!fotos.length) { $('fo-msg').textContent = 'A pasta ' + fotosPasta() + ' não tem imagens.'; return; }
-    const atual = M.capas && M.capas[cat];
-    const botoes = fotos.map(f => {
-      const b = el('button', 'fo-item' + (atual && atual.toLowerCase() === f.path_lower ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', f.name);
+    // A atual primeiro, depois por nome
+    const ord = fotos.slice().sort((x, y) => (atual && y.path_lower === atual.toLowerCase()) - (atual && x.path_lower === atual.toLowerCase()) || nomeFoto(x.name).localeCompare(nomeFoto(y.name), 'pt', { sensitivity: 'base' }));
+    const botoes = ord.map(f => {
+      const on = atual && atual.toLowerCase() === f.path_lower, nome = nomeFoto(f.name);
+      const b = el('button', 'fo-item' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', nome); if (on) b.setAttribute('aria-current', 'true');
       const url = fotosThumbs[f.path_lower] || capaCache[f.path_lower];
-      if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; b.append(im); } else b.classList.add('a-carregar');
+      b.append(fotoQuadro(url), el('span', 'fo-nome', nome)); if (!url) b.classList.add('a-carregar');
+      b.dataset.p = f.path_lower; b.dataset.n = semAcento(nome);
       b.onclick = () => {
         M.capas = M.capas || {}; M.capas[cat] = f.path_display;
         const u = fotosThumbs[f.path_lower]; if (u) { capaCache[f.path_lower] = u; guardaCapaCache(); }
         fechar('sh-fotos'); volta(); saveManuais('Imagem de ' + nomeC + ' guardada'); carregaCapas();
       };
-      b.dataset.p = f.path_lower; return b;
+      return b;
     });
-    grelha.append(...botoes);
-    const falta = fotos.filter(f => !fotosThumbs[f.path_lower]).map(f => f.path_display);
+    const vazio = el('p', 'fo-vazio', 'Nenhuma imagem com esse nome.'); vazio.hidden = true;
+    grelha.append(...botoes, vazio);
+    busca.hidden = fotos.length < 9;
+    busca.oninput = () => { const q = semAcento(busca.value.trim()); let n = 0; for (const b of botoes) { const v = !q || b.dataset.n.includes(q); b.hidden = !v; if (v) n++; } vazio.hidden = n > 0; grelha.scrollTop = 0; };
+    const falta = ord.filter(f => !fotosThumbs[f.path_lower]).map(f => f.path_display);
     for (let i = 0; i < falta.length; i += 25) {
       try {
         const t = await miniaturas(falta.slice(i, i + 25)); Object.assign(fotosThumbs, t);
-        for (const [p, u] of Object.entries(t)) { const b = grelha.querySelector('[data-p="' + CSS.escape(p) + '"]'); if (b) { const im = document.createElement('img'); im.src = u; im.alt = ''; b.replaceChildren(im); b.classList.remove('a-carregar'); } }
+        for (const [p, u] of Object.entries(t)) {
+          const b = grelha.querySelector('[data-p="' + CSS.escape(p) + '"]'); if (b) { b.firstChild.replaceWith(fotoQuadro(u)); b.classList.remove('a-carregar'); }
+          if (atual && p === atual.toLowerCase() && !urlAtual) cab.firstChild.replaceWith(fotoQuadro(u));
+        }
       } catch (e) { $('fo-msg').textContent = 'Algumas fotos não carregaram: ' + e.message; break; }
     }
   }
