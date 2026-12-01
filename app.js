@@ -251,13 +251,14 @@
       id: m.id, data, mes: data.slice(0, 7), montante: +m.montante, conta: m.conta, categoria: m.categoria, etiquetas: m.etiquetas || '',
       tipo: m.tipo, grupo: grupoDe(m.categoria, m.etiquetas, m.tipo), manual: true, serie: !!m.repetir && m.repetir !== 'nunca' })));
     const vistos = new Map(), extra = M.tagsMov || {};
-    S.rows = base.concat(man).map(r => {
+    // ord = posição no ficheiro (o MoneyStats exporta do mais antigo para o mais recente); os movimentos postos na app ficam depois
+    S.rows = base.concat(man).map((r, ord) => {
       // chave estável para guardar hashtags postas na app (ideia 8)
       const kb = r.manual ? 'm:' + r.id + ':' + r.data : [r.data, r.conta, r.montante, r.categoria].join('|');
       const n = (vistos.get(kb) || 0) + 1; vistos.set(kb, n);
       const key = kb + '#' + n, mais = Array.isArray(extra[key]) ? extra[key] : [];
       const ft = [...new Set(String(r.etiquetas || '').split(',').map(t => t.replace(/^#+/, '').trim()).filter(Boolean).concat(mais))];
-      return { ...r, key, tags: [...new Set(tagsDe(r.etiquetas, r.categoria).concat(mais))], ftags: ft };
+      return { ...r, ord, key, tags: [...new Set(tagsDe(r.etiquetas, r.categoria).concat(mais))], ftags: ft };
     });
     if (S.lista && !listaAtiva()) S.lista = '';
   }
@@ -906,7 +907,7 @@
 
   // ---------- 8. Arrumar movimentos sem hashtag ----------
   let AR = null, arTimer = null;
-  const semHashtag = () => rowsPeriodo().filter(r => !(r.ftags || []).length && !(r.key in (M.tagsMov || {}))).sort((a, b) => b.data.localeCompare(a.data));
+  const semHashtag = () => rowsPeriodo().filter(r => !(r.ftags || []).length && !(r.key in (M.tagsMov || {}))).sort(maisRecente);
   function drawSemTag() {
     const n = semHashtag().length;
     $('semtag-card').classList.toggle('fora-dados', !n);
@@ -1332,8 +1333,10 @@
   $('abrir-backups').addEventListener('click', abrirBackups);
   $('bk-agora').addEventListener('click', async () => { try { await copiaDoDia(true); $('bk-msg').textContent = 'Cópia feita.'; abrirBackups(); } catch (e) { $('bk-msg').textContent = 'Não consegui fazer a cópia: ' + e.message; } });
 
+  // ordem de data e hora: dias mais recentes primeiro e, no mesmo dia, o último registado primeiro
+  const maisRecente = (a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : (b.ord || 0) - (a.ord || 0));
   function drawUltimos() {
-    const rows = S.rows.filter(r => !S.conta || r.conta === S.conta).slice().sort((a, b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0).slice(0, 5);
+    const rows = S.rows.filter(r => !S.conta || r.conta === S.conta).slice().sort(maisRecente).slice(0, 5);
     if (!rows.length) { $('ult-lista').replaceChildren(el('li', 'empty', 'Sem movimentos.')); return; }
     $('ult-lista').replaceChildren(...rows.map(r => {
       const li = el('li', 'tx-wrap'), row = el('div', 'tx'), mid = el('div'); mid.style.minWidth = '0';
@@ -1406,7 +1409,7 @@
     const q = S.q.trim().toLowerCase();
     let rows = S.rows.filter(r => (!S.mes || r.mes === S.mes) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (!S.conta || r.conta === S.conta) && (!S.grupo || r.grupo === S.grupo) && (!S.categoria || r.categoria === S.categoria) && passaFiltro(r)
       && (!q || (r.categoria + ' ' + r.tags.map(t => '#' + t).join(' ') + ' ' + r.conta + ' ' + r.grupo).toLowerCase().includes(q)));
-    rows = rows.slice().sort((a, b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0);
+    rows = rows.slice().sort(maisRecente);
     if (!rows.length) { $('lista').replaceChildren(el('li', 'empty', 'Nenhum movimento encontrado.')); return; }
     const N = 150, out = []; let last = '';
     const fmtD = s => { const [y, m, dd] = s.split('-'); return (+dd) + ' de ' + MES[+m - 1] + ' ' + y; };
