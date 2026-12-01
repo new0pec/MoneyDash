@@ -438,6 +438,17 @@ span.mf-num{color:var(--muted);font-weight:500}
 .sc-v{font-size:26px;font-weight:800;letter-spacing:-.5px}
 .sc-v.pos{color:var(--pos)}
 .scard{cursor:pointer;transition:transform .15s}
+.a-ordenar .scard{position:relative;cursor:default;animation:soTreme .5s ease-in-out infinite alternate;padding-top:22px}
+.a-ordenar .scard:nth-child(2n){animation-delay:-.25s}
+@keyframes soTreme{from{transform:rotate(-.4deg)}to{transform:rotate(.4deg)}}
+.a-ordenar .scard .sc-foot button{pointer-events:none;opacity:.4}
+.a-ordenar .scard .sc-top .link{visibility:hidden}
+.scard.a-arrastar{animation:none;transform:scale(1.03);box-shadow:0 14px 30px -8px rgba(0,0,0,.4);z-index:5;opacity:.95}
+.so-bar{position:absolute;top:-12px;right:10px;z-index:6;display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--fg);box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.so-bar button{width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--page);font:inherit;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:none}
+.so-bar button:disabled{opacity:.3}
+.so-drag{cursor:grab;letter-spacing:-2px}
+@media (prefers-reduced-motion:reduce){.a-ordenar .scard{animation:none}}
 .scard:active{transform:scale(.98)}
 .sm-resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 14px}
 .sm-st:first-child{grid-column:1/-1}
@@ -853,7 +864,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
     </section>
 
     <section class="card" id="soma" data-tab="contas">
-      <div class="card-head"><h2>Somas guardadas</h2><button type="button" class="link" id="nova-soma">+ Nova</button></div>
+      <div class="card-head"><h2>Somas guardadas</h2><span class="ch-acoes"><button type="button" class="link" id="ordenar-somas" hidden>Ordenar</button><button type="button" class="link" id="nova-soma">+ Nova</button></span></div>
       <div class="scards" id="somas-lista"></div>
     </section>
 
@@ -1216,6 +1227,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612010918"></script>
+<script src="app.js?v=202612010920"></script>
 </body>
 </html>

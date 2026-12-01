@@ -558,8 +558,11 @@
   // Somas guardadas: cartões com seleções de hashtags
   function drawSoma() {
     const rows = rowsPeriodo(), tot = -d3.sum(rows.filter(r => r.tipo === 'Despesa'), r => r.montante), totRec = d3.sum(rows.filter(r => r.tipo === 'Receita'), r => r.montante), somas = M.somas || [];
+    const bOrd = $('ordenar-somas'); bOrd.hidden = somas.length < 2; if (somas.length < 2) ORD_SOMAS = false;
+    bOrd.textContent = ORD_SOMAS ? 'Feito' : 'Ordenar'; bOrd.setAttribute('aria-pressed', String(ORD_SOMAS));
+    $('somas-lista').classList.toggle('a-ordenar', ORD_SOMAS);
     if (!somas.length) { $('somas-lista').replaceChildren(el('p', 'empty', 'Ainda não tens somas guardadas. Escolhe hashtags no cartão de cima e toca em Guardar.')); return; }
-    $('somas-lista').replaceChildren(...somas.map(sm => {
+    $('somas-lista').replaceChildren(...somas.map((sm, i) => {
       const r = somaTags(sm.tags, rows), c = el('div', 'scard');
       const top = el('div', 'sc-top'); top.append(el('div', 'sc-nome', sm.nome));
       const ed = el('button', 'link', 'Editar'); ed.type = 'button'; ed.onclick = () => abrirSoma(sm); top.append(ed);
@@ -588,11 +591,52 @@
       if (cmp) blocos.push(cmp);
       c.append(...blocos, tags, foot);
       c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', sm.nome + ': ver o valor de cada mês');
-      c.onclick = e => { if (!e.target.closest('button')) abrirSomaMeses(sm); };
-      c.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); abrirSomaMeses(sm); } };
+      c.onclick = e => { if (!ORD_SOMAS && !e.target.closest('button')) abrirSomaMeses(sm); };
+      c.onkeydown = e => { if (!ORD_SOMAS && (e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); abrirSomaMeses(sm); } };
+      c.dataset.id = sm.id;
+      if (ORD_SOMAS) {
+        c.removeAttribute('role'); c.tabIndex = -1;
+        const bar = el('div', 'so-bar');
+        const bt = (txt, lab, fn, off) => { const b = el('button', null, txt); b.type = 'button'; b.setAttribute('aria-label', lab + ' ' + sm.nome); b.disabled = !!off; b.onclick = fn; return b; };
+        const arr = el('button', 'so-drag', '⋮⋮'); arr.type = 'button'; arr.setAttribute('aria-label', 'Arrastar ' + sm.nome);
+        bar.append(arr, bt('↑', 'Subir', () => moveSoma(i, i - 1), i === 0), bt('↓', 'Descer', () => moveSoma(i, i + 1), i === somas.length - 1));
+        c.prepend(bar); arrastaSoma(arr, c);
+      }
       return c;
     }));
   }
+  var ORD_SOMAS = false, ORD_MUDOU = false;
+  function moveSoma(a, b) {
+    const l = M.somas; if (!l || b < 0 || b >= l.length) return;
+    l.splice(b, 0, l.splice(a, 1)[0]); ORD_MUDOU = true; drawSoma();
+    const alvo = $('somas-lista').children[b]; const f = alvo && alvo.querySelectorAll('.so-bar button')[b > a ? 2 : 1]; if (f && !f.disabled) f.focus();
+  }
+  function arrastaSoma(handle, card) {
+    // Os eventos vão para a janela: mover o cartão no DOM faz perder a captura do dedo
+    const pg = document.querySelector('main.ios'), lista = $('somas-lista'); let timer = null;
+    const mexe = ev => {
+      ev.preventDefault();
+      const h = pg.clientHeight, y = ev.clientY; clearInterval(timer);
+      if (y < 110) timer = setInterval(() => { pg.scrollTop -= 12; }, 16); else if (y > h - 140) timer = setInterval(() => { pg.scrollTop += 12; }, 16);
+      const alvo = document.elementsFromPoint(ev.clientX, ev.clientY).map(x => x.closest && x.closest('.scard')).find(x => x && x !== card && x.parentNode === lista);
+      if (!alvo) return;
+      const fil = [...lista.children], a = fil.indexOf(card), b = fil.indexOf(alvo);
+      lista.insertBefore(card, a < b ? alvo.nextSibling : alvo);
+    };
+    const fim = () => {
+      window.removeEventListener('pointermove', mexe); window.removeEventListener('pointerup', fim); window.removeEventListener('pointercancel', fim);
+      clearInterval(timer); card.classList.remove('a-arrastar');
+      const ids = [...lista.children].map(x => x.dataset.id), antes = (M.somas || []).map(x => x.id).join();
+      M.somas.sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id));
+      if (M.somas.map(x => x.id).join() !== antes) ORD_MUDOU = true;
+      drawSoma();
+    };
+    handle.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); ev.stopPropagation(); card.classList.add('a-arrastar');
+      window.addEventListener('pointermove', mexe, { passive: false }); window.addEventListener('pointerup', fim); window.addEventListener('pointercancel', fim);
+    });
+  }
+
   const prevMes = k => { let [y, m] = k.split('-').map(Number); m--; if (!m) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); };
   function mesRef() { return memo('mesRef', mesRefCalc); }
   function mesRefCalc() {
@@ -2262,6 +2306,10 @@
     fechar('sh-soma'); saveManuais('Soma apagada');
   });
   $('nova-soma').addEventListener('click', () => abrirSoma(null, SOMA));
+  $('ordenar-somas').addEventListener('click', () => {
+    ORD_SOMAS = !ORD_SOMAS; drawSoma();
+    if (!ORD_SOMAS && ORD_MUDOU) { ORD_MUDOU = false; saveManuais('Ordem das somas guardada'); }
+  });
 
   // 5. Editor de grupos
   const NOMES_G = Object.keys(GRUPOS).filter(g => g !== 'Rendimentos' && g !== 'Dinheiro').concat(['Rendimentos', 'Dinheiro', 'Outros']);
