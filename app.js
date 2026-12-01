@@ -1933,20 +1933,17 @@
       return li;
     }));
   }
-  // Trocar entre as duas páginas tem de ser imediato: a página do saldo fica sempre desenhada (só escondida),
-  // e a que não se vê deixa de ser pintada.
-  let tvPreparo = null;
+  // Trocar entre as duas páginas tem de ser imediato: a página do saldo só se volta a desenhar quando algo mudou
   function abrirTotal() {
-    tvJaAbriu = true; TV.aberta = true; clearTimeout(tvPreparo);
+    tvJaAbriu = true; TV.aberta = true;
     const tv = $('tv'); tv.hidden = false;
     if (!TV.pronto) tvDesenha();
-    tv.scrollTop = 0; tv.classList.remove('tv-fora'); document.body.classList.add('tv-aberta');
+    tv.scrollTop = 0;
   }
   function fecharTotal() {
-    TV.aberta = false; $('tv').classList.add('tv-fora'); document.body.classList.remove('tv-aberta');
-    // volta a esconder os saldos e prepara já a próxima abertura, sem atrasar o toque
+    TV.aberta = false; $('tv').hidden = true;
+    // da próxima vez os saldos voltam a aparecer escondidos
     if (TV.revelados.size) { TV.revelados.clear(); TV.pronto = false; }
-    clearTimeout(tvPreparo); tvPreparo = setTimeout(() => { if (!TV.aberta && !TV.pronto) tvDesenha(true); }, 400);
   }
   // reage ao levantar o dedo (como o menu de baixo); o click fica de reserva
   // (o "click" que o telemóvel envia a seguir é anulado, senão caía no botão que fica no mesmo sítio da outra página)
