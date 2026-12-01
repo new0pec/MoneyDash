@@ -1597,6 +1597,7 @@
     const sinal = F.tipo === 'Receita' ? '+' : F.tipo === 'Despesa' ? '−' : '';
     const calcAberta = !$('calc').hidden;
     $('f-valor').textContent = calcAberta ? (C ? sinal + ' ' + bonito(C) : sinal || '0') : (F.valor && parseFloat(F.valor.replace(',', '.')) ? sinal + ' ' + L.format(',.2f')(parseFloat(F.valor.replace(',', '.'))) : (sinal || '0'));
+    $('f-valor').classList.toggle('a-escrever', calcAberta);
     $('f-valor-res').textContent = calcAberta && temOp(C) ? '= ' + L.format(',.2f')(calcAvalia(C)) : '';
     if (calcAberta) calcFaixa();
     $('f-conta').textContent = F.conta || 'Escolher';
@@ -1627,6 +1628,8 @@
     $('f-del').hidden = !fEdit; $('f-msg').textContent = '';
     fDesenha();
     fecharCalc(); C = ''; abrir('sh-form');
+    // abre sempre já pronto a escrever o valor (cursor a piscar no Montante)
+    C = F.valor && F.valor !== '0' && parseFloat(String(F.valor).replace(',', '.')) ? String(F.valor) : ''; abrirCalc(); fDesenha();
   }
 
   // Lista de escolha (conta, categoria, hashtags, repetir)
