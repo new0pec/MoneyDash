@@ -857,7 +857,8 @@
     const fx = fixos(), hj = hoje();
     if (!fx.length) { $('fixos').replaceChildren(el('p', 'empty', 'Ainda não encontrei pagamentos que se repitam todos os meses.')); $('fixos-tot').textContent = ''; return; }
     const quando = f => f.dias < 0 ? 'devia ter sido a ' + (+f.prox.slice(8)) + ' ' + MES3[+f.prox.slice(5, 7) - 1] : f.dias === 0 ? 'hoje' : f.dias === 1 ? 'amanhã' : 'em ' + f.dias + ' dias';
-    $('fixos').replaceChildren(...fx.slice(0, 8).map(f => {
+    // do maior para o menor valor
+    $('fixos').replaceChildren(...fx.slice().sort((a, b) => b.valor - a.valor).slice(0, 8).map(f => {
       const row = el('div', 'fx' + (f.dias < 0 ? ' atraso' : '')), ic = el('span', 'rq-ico', ico(f.cat)); ic.style.background = gcol(f.grupo); aplicaCapa(ic, f.cat);
       const t = el('span', 'rq-t'); t.append(el('b', '', f.cat), el('small', '', f.dias < 0 ? 'Esperado a ' + (+f.prox.slice(8)) + ' ' + MES3[+f.prox.slice(5, 7) - 1] + ' · ainda não apareceu' : (+f.prox.slice(8)) + ' ' + MES3[+f.prox.slice(5, 7) - 1] + ' · ' + quando(f)));
       const x = el('button', 'fx-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Não é um pagamento fixo: ' + f.cat);
@@ -1242,7 +1243,10 @@
     const base = S.rows.filter(r => r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta) && (!mm || r.mes.slice(5, 7) === mm));
     const por = d3.group(base, r => r.mes.slice(0, 4));
     const linhas = [['Receitas', rs => d3.sum(rs, r => r.tipo === 'Receita' ? r.montante : 0), 1], ['Despesas', rs => -d3.sum(rs, r => r.tipo === 'Despesa' ? r.montante : 0), 0]];
-    for (const sm of M.somas || []) linhas.push([sm.nome, rs => { const x = somaTags(sm.tags, rs); return x.rec > x.total ? x.rec : x.total; }, 0]);
+    const somaF = sm => rs => { const x = somaTags(sm.tags, rs); return x.rec > x.total ? x.rec : x.total; };
+    const ultAno = por.get(anos[anos.length - 1]) || [];
+    // somas guardadas do maior para o menor valor (no ano mais recente)
+    (M.somas || []).map(sm => [sm.nome, somaF(sm), 0, somaF(sm)(ultAno)]).sort((a, b) => b[3] - a[3]).forEach(l => linhas.push(l.slice(0, 3)));
     const tb = el('table', 'anos-t'), th = el('tr'); th.append(el('th', '', ''), ...anos.map(a => el('th', '', a)));
     if (anos.length > 1) th.append(el('th', '', 'Diferença'));
     tb.append(th);
