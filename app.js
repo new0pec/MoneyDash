@@ -1348,6 +1348,10 @@
     document.querySelectorAll('#app [data-tab]').forEach(e => e.classList.toggle('fora', !e.dataset.tab.split(' ').includes(TAB)));
     document.querySelectorAll('#tabbar [data-ir]').forEach(b => b.setAttribute('aria-selected', b.dataset.ir === TAB ? 'true' : 'false'));
     TABS.forEach(t => document.body.classList.toggle('tab-' + t, t === TAB));
+    // o título da página é o nome do separador
+    const nome = { contas: 'Contas', inicio: 'Painel', gastos: 'Gastos', movimentos: 'Movimentos', ajustes: 'Ajustes' }[TAB] || 'Saldo';
+    const h1 = document.querySelector('.ios .title'); if (h1) h1.textContent = nome;
+    document.title = nome + ' · Saldo';
   }
   function irPara(t) {
     if (!TABS.includes(t)) return;

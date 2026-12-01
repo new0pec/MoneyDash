@@ -709,6 +709,9 @@ body:not(.tab-contas) :is(.head-actions,#lede,.src-row,#pg){display:none}
 html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.down{color:#ff8a80}
 @media (prefers-color-scheme:light){html:not([data-esc]) .tv-b-mud.up{color:#6ee7a0}html:not([data-esc]) .tv-b-mud.down{color:#ff8a80}}
 .tv-ponto[hidden],.tv-balao[hidden]{display:none}
+/* o título da página já diz o separador: sem títulos repetidos */
+.contas-top .sec-title,#ajustes>.card-head{display:none}
+.contas-top .card-head{justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -1193,6 +1196,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612010812"></script>
+<script src="app.js?v=202612010813"></script>
 </body>
 </html>
