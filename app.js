@@ -1215,29 +1215,9 @@
   $('privado').addEventListener('click', () => { PRIV = !PRIV; store.set('saldo.privado', PRIV ? '1' : '0'); aplicaPrivado(); render(); toast(PRIV ? 'Valores escondidos' : 'Valores visíveis'); });
   aplicaPrivado();
 
-  // ---------- Temas ----------
-  // 4 temas escuros da Saldo + os 6 temas de cor do nuvifit
-  const TEMAS = [
-    { id: 'por-do-sol', nome: 'Pôr do sol', d: ['#2b1a1c', '#FF9F0A', '#FF375F'] },
-    { id: 'oceano', nome: 'Oceano', page: '#06131f', panel: '#0f2232', fg: '#f2f7fb', muted: '#9db4c6', ac: '#2AC3DE', acTxt: '#00222b', bg: ['#0A84FF', '#2AC3DE', '#1d4ed8'], o: ['#64D2FF', '#0A84FF', '#2AC3DE', '#5E5CE6'], esc: 1 },
-    { id: 'grafite', nome: 'Grafite', page: '#101012', panel: '#1c1c1f', fg: '#f5f5f7', muted: '#a1a1a6', ac: '#C6F432', acTxt: '#111', bg: ['#636366', '#3a3a3c', '#48484a'], o: ['#3a3a3c', '#48484a', '#2c2c2e', '#3a3a3c'], esc: 1 },
-    { id: 'neon', nome: 'Meia-noite neon', page: '#05060a', panel: '#10111a', fg: '#f5f7ff', muted: '#8f93a8', ac: '#00E5FF', acTxt: '#001018', bg: ['#00E5FF', '#FF2E93', '#6d28d9'], o: ['#00E5FF', '#FF2E93', '#6d28d9', '#00E5FF'], esc: 1 },
-    { id: 'aveia', ink: '#6e5e43', hneg: '#9b1c1c', nome: 'Aveia', nuvi: 1, page: '#f7f3ec', panel: '#ffffff', fg: '#1d1a1f', muted: '#6c6670', ac: '#8f7d5e', acTxt: '#fff', bc: 'rgba(163,145,113,.5)', g: 'linear-gradient(135deg,#e2d7c2,#b6a584)', hero: '#33291a', soft: '#efe7da', d: ['#f7f3ec', '#33291a', '#8f7d5e'] },
-    { id: 'teal', ink: '#202d5f', hneg: '#ffb4ab', nome: 'Carvão e marinho', nuvi: 1, page: '#fbf7f1', panel: '#ffffff', fg: '#3d3636', muted: '#7a7070', ac: '#dba583', acTxt: '#202d5f', bc: 'rgba(32,45,95,.28)', g: 'linear-gradient(135deg,#2e3d78,#202d5f)', hero: '#fbf7f1', soft: '#e9e6ef', d: ['#f1ebe3', '#202d5f', '#dba583'] },
-    { id: 'pink', ink: '#c2185b', hneg: '#ffb4ab', nome: 'Creme e tinta', nuvi: 1, page: '#fbf7f0', panel: '#ffffff', fg: '#1b1a20', muted: '#6a6670', ac: '#e2457f', acTxt: '#fff', bc: 'rgba(27,26,32,.22)', g: 'linear-gradient(135deg,#2e2c35,#1b1a20)', hero: '#fbf7f0', soft: '#f6e4ea', d: ['#f3ece1', '#1b1a20', '#e2457f'] },
-    { id: 'green', ink: '#b8321f', hneg: '#ffb4ab', nome: 'Verde-garrafa', nuvi: 1, page: '#f7f4ec', panel: '#ffffff', fg: '#123d2c', muted: '#5b6f63', ac: '#e2402b', acTxt: '#fff', bc: 'rgba(18,61,44,.26)', g: 'linear-gradient(135deg,#1f5a41,#123d2c)', hero: '#f7f4ec', soft: '#e3ebe2', d: ['#ebe5d7', '#123d2c', '#e2402b'] },
-    { id: 'sand', ink: '#2450c8', hneg: '#fff0e6', nome: 'Areia e terracota', nuvi: 1, page: '#faf3e7', panel: '#ffffff', fg: '#3b2a22', muted: '#7d6656', ac: '#2450c8', acTxt: '#fff', bc: 'rgba(184,92,58,.4)', g: 'linear-gradient(135deg,#cc6b47,#a84e30)', hero: '#fff6ec', soft: '#f3dccf', d: ['#efe2cd', '#a84e30', '#2450c8'] },
-    { id: 'indigo', ink: '#2a2868', hneg: '#ffb4ab', nome: 'Índigo e celadon', nuvi: 1, page: '#f1f6f0', panel: '#ffffff', fg: '#2a2868', muted: '#5f6189', ac: '#c39a1e', acTxt: '#1f1d4f', bc: 'rgba(42,40,104,.25)', g: 'linear-gradient(135deg,#3d3b8f,#2a2868)', hero: '#f1f6f0', soft: '#e8e8f3', d: ['#dbe8dc', '#2a2868', '#c39a1e'] }];
-  // temas de cores vivas, que se destacam mesmo
-  TEMAS.push(
-    { id: 'eletrico', nome: 'Azul elétrico', nuvi: 1, page: '#eaf0ff', panel: '#ffffff', fg: '#0b1b4d', muted: '#43518a', ac: '#2f5bff', acTxt: '#fff', ink: '#1f3fd6', hneg: '#ffd0cc', bc: 'rgba(47,91,255,.55)', g: 'linear-gradient(135deg,#4b74ff,#1a35c9)', hero: '#ffffff', soft: '#dbe4ff', d: ['#eaf0ff', '#1a35c9', '#2f5bff'] },
-    { id: 'laranja', nome: 'Laranja vivo', nuvi: 1, page: '#fff1e4', panel: '#ffffff', fg: '#3a1a05', muted: '#7a4f30', ac: '#ff6a00', acTxt: '#2a1000', ink: '#b84a00', hneg: '#8a0000', bc: 'rgba(255,106,0,.55)', g: 'linear-gradient(135deg,#ffb347,#ff7a1a)', hero: '#2a1000', soft: '#ffdfc6', d: ['#fff1e4', '#ff4d00', '#ff9a1f'] },
-    { id: 'magenta', nome: 'Magenta', nuvi: 1, page: '#ffedf6', panel: '#ffffff', fg: '#3d0a26', muted: '#85466a', ac: '#e6007e', acTxt: '#fff', ink: '#b8005f', hneg: '#ffe0ec', bc: 'rgba(230,0,126,.5)', g: 'linear-gradient(135deg,#ff3ea0,#b0005b)', hero: '#ffffff', soft: '#ffd3e8', d: ['#ffedf6', '#b0005b', '#ff3ea0'] },
-    { id: 'turquesa', nome: 'Turquesa', nuvi: 1, page: '#e6fbf7', panel: '#ffffff', fg: '#053b36', muted: '#3d6f69', ac: '#00b3a1', acTxt: '#00231f', ink: '#00695e', hneg: '#7a0000', bc: 'rgba(0,179,161,.55)', g: 'linear-gradient(135deg,#3ee6d2,#00b3a1)', hero: '#00231f', soft: '#c9f2ec', d: ['#e6fbf7', '#00806f', '#14d6c1'] },
-    { id: 'lima', nome: 'Lima', nuvi: 1, page: '#f4fde0', panel: '#ffffff', fg: '#1f2b00', muted: '#56682a', ac: '#6fbf00', acTxt: '#142000', ink: '#3f7a00', hneg: '#8a0f0f', bc: 'rgba(111,191,0,.6)', g: 'linear-gradient(135deg,#b4f03c,#62b000)', hero: '#142000', soft: '#e0f5b8', d: ['#f4fde0', '#62b000', '#b4f03c'] },
-    { id: 'roxo', nome: 'Roxo real', nuvi: 1, page: '#f2ecff', panel: '#ffffff', fg: '#250b5c', muted: '#5d4a8f', ac: '#7b2ff7', acTxt: '#fff', ink: '#5a17d6', hneg: '#ffd6e0', bc: 'rgba(123,47,247,.5)', g: 'linear-gradient(135deg,#a66bff,#5212cc)', hero: '#ffffff', soft: '#e3d6ff', d: ['#f2ecff', '#5212cc', '#a66bff'] });
-  const TEMA_ANTIGO = { areia: 'sand', menta: 'green', papel: 'aveia', floresta: 'green', lavanda: 'indigo', cereja: 'pink' };
-  TEMAS.forEach(t => { if (!t.d) t.d = [t.panel, t.ac, t.bg[1]]; });
+  // ---------- Tema (único: Meia-noite neon) ----------
+  // As cores base (fundo, cartões, laranja de destaque) vêm do modo escuro em index.html; aqui ficam só as luzes de fundo
+  const TEMA = { bg: ['#00E5FF', '#FF2E93', '#6d28d9'], o: ['#00E5FF', '#FF2E93', '#6d28d9', '#00E5FF'] };
   // a barra das horas do iPhone fica exatamente da cor do topo da página (como no nuvifit)
   function corBarraTopo() {
     requestAnimationFrame(() => {
@@ -1252,30 +1232,15 @@
       document.documentElement.style.background = hex; document.documentElement.style.setProperty('--barra', hex);
     });
   }
-  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', corBarraTopo); } catch (e) {}
-  function aplicaTema(id) {
-    const t = TEMAS.find(x => x.id === id) || TEMAS[0];
+  function aplicaTema() {
+    const t = TEMA;
     let st = document.getElementById('tema-css'); if (!st) { st = document.createElement('style'); st.id = 'tema-css'; document.head.appendChild(st); }
-    let css = '';
-    if (t.page) {
-      css = ':root{color-scheme:' + (t.esc ? 'dark' : 'light') + ';--page:' + t.page + ';--panel:' + t.panel + ';--fg:' + t.fg + ';--muted:' + t.muted + ';--line:' + (t.esc ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.08)') + ';--ac:' + t.ac + ';--ac-txt:' + t.acTxt;
-      if (t.nuvi) css += ';--ac-ink:' + t.ink + ';--hero-neg:' + t.hneg + ';--bc:' + t.bc + ';--g:' + t.g + ';--hero-ink:' + t.hero + ';--th-soft:' + t.soft + ';--orb-op:0;--bg1:' + t.page + ';--bg2:' + t.page + ';--bg3:' + t.page;
-      else css += ';--bg1:' + t.bg[0] + ';--bg2:' + t.bg[1] + ';--bg3:' + t.bg[2] + ';--o1:' + t.o[0] + ';--o2:' + t.o[1] + ';--o3:' + t.o[2] + ';--o4:' + t.o[3];
-      css += '}';
-    }
-    st.textContent = css;
-    // os temas claros/escuros mandam também nos ecrãs que seguiam o modo do iPhone (ecrã do saldo, teclado, formulário)
-    if (t.page) document.documentElement.dataset.esc = t.esc ? 'dark' : 'light'; else delete document.documentElement.dataset.esc;
+    st.textContent = ':root{color-scheme:dark;--bg1:' + t.bg[0] + ';--bg2:' + t.bg[1] + ';--bg3:' + t.bg[2] + ';--o1:' + t.o[0] + ';--o2:' + t.o[1] + ';--o3:' + t.o[2] + ';--o4:' + t.o[3] + '}';
+    // o ecrã do saldo, o teclado e o formulário ficam sempre em modo escuro
+    document.documentElement.dataset.esc = 'dark';
     corBarraTopo();
-    $('temas').querySelectorAll('.tema').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === t.id)));
   }
-  $('temas').replaceChildren(...TEMAS.map(t => {
-    const b = el('button', 'tema'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.id = t.id;
-    const d = el('span', 'tm-d'); d.append(...t.d.map(c => { const i = el('i'); i.style.background = c; return i; }));
-    b.append(d, el('span', '', t.nome)); b.onclick = () => { store.set('saldo.tema', t.id); aplicaTema(t.id); };
-    return b;
-  }));
-  { const g = store.get('saldo.tema'); const id = TEMA_ANTIGO[g] || g || 'por-do-sol'; if (id !== g && g) store.set('saldo.tema', id); aplicaTema(id); }
+  store.del('saldo.tema'); aplicaTema();
 
   // ---------- Comparar anos ----------
   (() => { const s2 = $('anos-mes'); s2.replaceChildren(el('option', '', 'Ano inteiro'), ...MES.map((m, i) => { const o = el('option', '', m[0].toUpperCase() + m.slice(1)); o.value = pad2(i + 1); return o; })); s2.options[0].value = ''; s2.onchange = drawAnos; })();
