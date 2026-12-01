@@ -1219,7 +1219,7 @@
   // ---------- Temas ----------
   // Tema único: Areia e mar. Topo liso da mesma cor da barra das horas, como no nuvifit
   const TEMAS = [
-    { id: 'areia-mar', nome: 'Areia e mar', nuvi: 1, page: '#ccc9a3', panel: '#ffffff', fg: '#2e2a22', muted: '#5a5244', ac: '#0e7c86', acTxt: '#fff', ink: '#0a5a61', hneg: '#ffe2d6', bc: 'rgba(14,124,134,.35)', g: 'linear-gradient(135deg,#1ba3ae,#0b6870)', hero: '#ffffff', soft: '#dedbbe', d: ['#ccc9a3', '#0b6870', '#0e7c86'] }
+    { id: 'areia-mar', nome: 'Areia e mar', nuvi: 1, page: '#e3d0aa', panel: '#ffffff', fg: '#2e2a22', muted: '#5a5244', ac: '#0e7c86', acTxt: '#fff', ink: '#0a5a61', hneg: '#ffe2d6', bc: 'rgba(14,124,134,.35)', g: 'linear-gradient(135deg,#1ba3ae,#0b6870)', hero: '#ffffff', soft: '#eddfc3', d: ['#e3d0aa', '#0b6870', '#0e7c86'] }
   ];
   TEMAS.forEach(t => { if (!t.d) t.d = [t.panel, t.ac, t.bg[1]]; });
   // a barra das horas do iPhone fica exatamente da cor do topo da página (como no nuvifit)
