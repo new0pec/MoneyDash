@@ -25,7 +25,18 @@
   const gcol = g => GCOL[g] || '#98989D';
 
   // ---------- Leitura da exportação MoneyStats ----------
-  const INTERNAL = new Set(['.Revolut','.Conta Main','.C.C.ActivoBank','.C.C.WiZink','.Trade Republic','Transferência','Ajuste','Saldo Positivo','Saldo Negativo']);
+  const INTERNAL = new Set(['.Revolut','.Conta Main','.C.C.ActivoBank','.C.C.WiZink','.Trade Republic','Transferência','Ajuste','Saldo Positivo','Saldo Negativo','Dinheiro(Notas)']);
+  // Categorias com o nome de uma conta (".ActivoBank C.C.", "WiZink C.C.", ".Revolut"…) são dinheiro a passar entre contas tuas,
+  // mesmo quando mudas o nome da categoria no MoneyStats. As comissões, juros e imposto do selo lá dentro contam como despesa.
+  const palavras = t => new Set(String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+  const CUSTO_BANCO = /imposto (do )?selo|comiss|juros/i;
+  function eTransferencia(cat, contas) {
+    if (INTERNAL.has(cat)) return true;
+    const t = palavras(cat); if (!t.size) return false;
+    return contas.some(c => { const ct = palavras(c); if (t.size === ct.size && [...t].every(w => ct.has(w))) return true;
+      // ".Revolut" quando as contas são "Revolut A." e "Revolut D."
+      return t.size === 1 && [...t][0].length >= 4 && ct.has([...t][0]); });
+  }
   const GRUPOS = {
     'Alimentação': ['Continente','Pingo Doce','Indian Market','Talho Silau','Mercadona','Lidl','MiniPreço','Auchan','Uber Eats','BurgerKing','Refeições','Han Table','Taco Bell','Vending Machine D.','Maq. Edf. 31','BB Grill','Casa do Arco','O Tarro','Glovo','1st Coffe','GoTo','Alentejo'],
     'Casa e contas': ['Casa','EDP','Águas de Santarém','SMAS','TV+Net','Digi','iPhone A.','iPhone D.','Lavandaria','Leroy Merlin','Ikea','Action Store','Homa'],
@@ -72,6 +83,7 @@
     const h = R.findIndex(r => r[0] === 'Conta' && r[1] === 'Data');
     if (h < 0) throw new Error('O ficheiro não parece uma exportação MoneyStats (falta o cabeçalho Conta, Data, Montante…).');
     const rows = [];
+    const nomesContas = [...new Set(R.slice(h + 1).map(r => limpa(r[0])).filter(Boolean).concat((typeof M !== 'undefined' && M.contas) || []))];
     for (const r of R.slice(h + 1)) {
       if (r.length < 10 || !/^\d{2}\/\d{2}\/\d{4}$/.test(r[1])) continue;
       const [dd, mm, yy] = r[1].split('/'); const data = yy + '-' + mm + '-' + dd;
@@ -79,7 +91,7 @@
       if (!isFinite(v)) continue;
       const cat = limpa(r[9] || r[6]) || 'Sem categoria';
       const etq = limpa(r[11]);
-      const interna = INTERNAL.has(String(r[9] || r[6] || '').trim()) || INTERNAL.has(cat);
+      const interna = (INTERNAL.has(String(r[9] || r[6] || '').trim()) || eTransferencia(cat, nomesContas)) && !(v < 0 && CUSTO_BANCO.test(etq));
       let grupo = C2G.get(cat.toLowerCase()) || 'Outros';
       if (/teclado|ipad|port[aá]til|monitor/i.test(etq)) grupo = 'Tecnologia';
       if (interna) grupo = 'Transferências';
@@ -904,30 +916,29 @@
   }
 
   // ---------- 7. Previsão do fim do mês ----------
+  // Previsão: o que já gastaste este mês + o que costumas gastar do dia de hoje até ao fim do mês
+  // (média dos 3 meses anteriores). Assim a renda e as prestações do início do mês não são multiplicadas pelos dias que faltam.
   function previsaoCalc() {
     const hj = hoje(), mA = hj.slice(0, 7);
-    const rows = S.rows.filter(r => r.mes === mA && r.data <= hj && r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta));
+    const daConta = r => r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta);
+    const rows = S.rows.filter(r => r.mes === mA && r.data <= hj && daConta(r));
     if (!rows.length) return null;
-    const fxD = fixos('Despesa'), fxR = fixos('Receita'), cats = new Set(fxD.map(f => f.cat));
-    const gasto = -d3.sum(rows.filter(r => r.tipo === 'Despesa'), r => r.montante);
-    const variavel = -d3.sum(rows.filter(r => r.tipo === 'Despesa' && !cats.has(r.categoria)), r => r.montante);
     const dia = +hj.slice(8), dim = new Date(+mA.slice(0, 4), +mA.slice(5, 7), 0).getDate();
-    const pend = d3.sum(fxD.filter(f => !f.pago), f => f.valor), recPend = d3.sum(fxR.filter(f => !f.pago), f => f.valor);
-    const prev = gasto + variavel / dia * (dim - dia) + pend, rec = d3.sum(rows.filter(r => r.tipo === 'Receita'), r => r.montante) + recPend;
-    return { gasto, prev, rec, sobra: rec - prev, dia, dim, pend, recPend };
+    const gasto = -d3.sum(rows.filter(r => r.tipo === 'Despesa'), r => r.montante);
+    const ant = []; let k = mA; for (let i = 0; i < 3; i++) { k = prevMes(k); ant.push(k); }
+    const porMes = d3.group(S.rows.filter(r => ant.includes(r.mes) && daConta(r) && r.tipo === 'Despesa'), r => r.mes);
+    let resto;
+    if (porMes.size) resto = d3.mean([...porMes.values()], rs => -d3.sum(rs.filter(r => +r.data.slice(8) > dia), r => r.montante));
+    else { const fx = fixos('Despesa'); resto = d3.sum(fx.filter(f => !f.pago), f => f.valor) + (dia ? gasto / dia : 0) * (dim - dia); }
+    const fxR = fixos('Receita'), recPend = d3.sum(fxR.filter(f => !f.pago), f => f.valor);
+    const prev = gasto + resto, rec = d3.sum(rows.filter(r => r.tipo === 'Receita'), r => r.montante) + recPend;
+    return { gasto, prev, rec, sobra: rec - prev, dia, dim, resto, recPend, meses: porMes.size };
   }
   function drawPrevisao() {
-    const hj = hoje(), mA = hj.slice(0, 7), card = $('previsao');
-    const rows = S.rows.filter(r => r.mes === mA && r.data <= hj && r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta));
-    if (!rows.length) { card.classList.add('fora-dados'); return; }
+    const card = $('previsao'), pv = memo('previsao', previsaoCalc);
+    if (!pv) { card.classList.add('fora-dados'); return; }
     card.classList.remove('fora-dados');
-    const fxD = fixos('Despesa'), fxR = fixos('Receita'), cats = new Set(fxD.map(f => f.cat));
-    const gasto = -d3.sum(rows.filter(r => r.tipo === 'Despesa'), r => r.montante);
-    const variavel = -d3.sum(rows.filter(r => r.tipo === 'Despesa' && !cats.has(r.categoria)), r => r.montante);
-    const dia = +hj.slice(8), dim = new Date(+mA.slice(0, 4), +mA.slice(5, 7), 0).getDate();
-    const pend = d3.sum(fxD.filter(f => !f.pago), f => f.valor), recPend = d3.sum(fxR.filter(f => !f.pago), f => f.valor);
-    const prev = gasto + variavel / dia * (dim - dia) + pend;
-    const rec = d3.sum(rows.filter(r => r.tipo === 'Receita'), r => r.montante) + recPend, sobra = rec - prev;
+    const { gasto, prev, rec, sobra, dia, dim, resto, recPend, meses } = pv;
     const lin = (a, b, cls) => { const d = el('div', 'pv-l'); d.append(el('span', '', a), el('b', cls || '', b)); return d; };
     const tr = el('div', 'sc-orc'), f = el('i'); f.style.width = Math.min(100, prev ? gasto / prev * 100 : 0) + '%'; f.style.background = 'var(--ac)'; tr.append(f);
     $('pv-corpo').replaceChildren(
@@ -935,7 +946,7 @@
       lin('Previsão até dia ' + dim, eur(prev)), tr,
       lin('Receitas do mês' + (recPend ? ' (com as que faltam)' : ''), '+' + eur(rec)),
       lin(sobra >= 0 ? 'Vai sobrar' : 'Vai faltar', eur(Math.abs(sobra)), sobra >= 0 ? 'pv-bom' : 'pv-mau'),
-      el('p', 'hint', 'Conta o ritmo dos gastos do dia a dia até agora' + (pend ? ' e ' + eur(pend) + ' de pagamentos fixos que ainda faltam' : '') + '.'));
+      el('p', 'hint', meses ? 'Até ao fim do mês costumas gastar mais ' + eur(resto) + ' (média dos últimos ' + meses + (meses === 1 ? ' mês' : ' meses') + ').' : 'Conta o ritmo dos gastos até agora e os pagamentos fixos que faltam.'));
   }
 
   // ---------- 8. Arrumar movimentos sem hashtag ----------
