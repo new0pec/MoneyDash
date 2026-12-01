@@ -640,9 +640,14 @@
     if (!meses.length) { $('sm-meses').replaceChildren(el('p', 'empty', 'Sem movimentos neste período.')); abrir('sh-somames'); return; }
     $('sm-meses').replaceChildren(...meses.map(k => {
       const v = val(k), o = m.get(k), b = el('button', 'sm-row' + (v ? '' : ' zero')); b.type = 'button';
-      const topL = el('span', 'sm-top'); topL.append(el('span', 'sm-mes', nomeM(k)), el('span', 'sm-v' + (ehRec && v ? ' pos' : ''), v ? (ehRec ? '+' : '') + eur(v) : '—'));
+      // valor do mês e diferença face ao mês anterior (▲ mais / ▼ menos)
+      const ant = val(prevMes(k)), dif = v - ant, temAnt = m.has(prevMes(k)) || ant;
+      const vBox = el('span', 'sm-vbox'); vBox.append(el('span', 'sm-v' + (ehRec && v ? ' pos' : ''), v ? (ehRec ? '+' : '') + eur(v) : '—'));
+      if (temAnt && Math.abs(dif) >= 0.005) { const bom = ehRec ? dif > 0 : dif < 0; vBox.append(el('span', 'sm-dif ' + (bom ? 'bom' : 'mau'), (dif > 0 ? '▲ ' : '▼ ') + eur(Math.abs(dif)))); }
+      const atual = k === hoje().slice(0, 7);
+      const topL = el('span', 'sm-top'); topL.append(el('span', 'sm-mes', nomeM(k) + (atual ? ' · até hoje' : '')), vBox);
       const tr = el('span', 'htr'), f = el('span', 'hfill'); f.style.width = (v ? Math.max(2, v / max * 100) : 0) + '%'; f.style.background = ehRec ? 'var(--pos)' : 'var(--ac)'; tr.append(f);
-      b.append(topL, tr, el('span', 'hp', o ? o.n + (o.n === 1 ? ' movimento' : ' movimentos') + (media && v ? ' · ' + (v >= media ? '+' : '−') + eur(Math.abs(v - media)).replace(/^−/, '') + ' face à média' : '') : 'Sem movimentos'));
+      b.append(topL, tr, el('span', 'hp', (o ? o.n + (o.n === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos') + (temAnt && Math.abs(dif) >= 0.005 ? ' · ' + (dif > 0 ? 'mais' : 'menos') + ' do que em ' + MES[+prevMes(k).slice(5, 7) - 1] : '')));
       b.onclick = () => { fechar('sh-somames'); set({ mes: k, ano: k.slice(0, 4), multi: sm.tags.slice(), tag: '', lista: '' }); irPara('movimentos'); };
       return b;
     }));
@@ -1109,12 +1114,14 @@
 
   // ---------- Personalizar Painel e Contas (arrastar, setas, meia largura, esconder) ----------
   const BLOCOS = [['kpis', 'Números principais'], ['donut-card', 'Para onde vai o dinheiro'], ['semana-card', 'Resumo da semana'], ['ini-total', 'Total disponível'], ['previsao', 'Previsão do fim do mês'], ['rapido-card', 'Adicionar rápido'], ['resumo', 'Saldo do período'], ['fixos-card', 'Próximos pagamentos'], ['mensal', 'Receitas e despesas por mês'], ['ultimos', 'Últimos movimentos']];
-  const PAINEIS = { inicio: { chave: 'saldo.painel', blocos: BLOCOS }, contas: { chave: 'saldo.painel.contas', blocos: [['abrir-total', 'Total disponível'], ['contas-lista', 'Contas'], ['metas-card', 'Metas de poupança']] } };
+  const PAINEIS = { inicio: { chave: 'saldo.painel', blocos: BLOCOS }, contas: { chave: 'saldo.painel.contas', blocos: [['abrir-total', 'Total disponível'], ['contas-lista', 'Contas'], ['soma', 'Somas guardadas'], ['metas-card', 'Metas de poupança']] } };
   Object.entries(PAINEIS).forEach(([tab, p]) => p.blocos.forEach(([id]) => { const e = $(id); if (e) { e.dataset.bloco = id; e.dataset.painel = tab; } }));
   function cfgPainel(tab) {
     const p = PAINEIS[tab]; let c; try { c = JSON.parse(store.get(p.chave) || 'null'); } catch (e) { c = null; }
     const ids = p.blocos.map(b => b[0]), o = (c && c.ordem || []).filter(id => ids.includes(id));
-    return { ordem: o.concat(ids.filter(id => !o.includes(id))), off: new Set(c && c.off || []), meia: new Set(c && c.meia || []) };
+    // blocos novos entram no seu lugar de origem (logo a seguir ao bloco que os antecede)
+    ids.forEach((id, i) => { if (o.includes(id)) return; const antes = ids.slice(0, i).reverse().find(x => o.includes(x)); o.splice(antes ? o.indexOf(antes) + 1 : 0, 0, id); });
+    return { ordem: o, off: new Set(c && c.off || []), meia: new Set(c && c.meia || []) };
   }
   function guardaCfg(tab, c) { store.set(PAINEIS[tab].chave, JSON.stringify({ ordem: c.ordem, off: [...c.off], meia: [...c.meia] })); aplicaPainel(tab); }
   function aplicaPainel(tab) {

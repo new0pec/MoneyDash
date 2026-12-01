@@ -712,6 +712,9 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 /* o título da página já diz o separador: sem títulos repetidos */
 .contas-top .sec-title,#ajustes>.card-head{display:none}
 .contas-top .card-head{justify-content:flex-end}
+.sm-vbox{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.sm-dif{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.sm-dif.bom{color:var(--pos)}.sm-dif.mau{color:var(--neg)}
 </style>
 </head>
 <body>
@@ -834,7 +837,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <div id="gbar" hidden></div>
     </section>
 
-    <section class="card" id="soma" data-tab="gastos">
+    <section class="card" id="soma" data-tab="contas">
       <div class="card-head"><h2>Somas guardadas</h2><button type="button" class="link" id="nova-soma">+ Nova</button></div>
       <div class="scards" id="somas-lista"></div>
     </section>
@@ -1196,6 +1199,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612010824"></script>
+<script src="app.js?v=202612010837"></script>
 </body>
 </html>
