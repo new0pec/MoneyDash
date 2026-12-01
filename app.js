@@ -1832,19 +1832,32 @@
       `<path d="M${pts.join(' L')} L${X(n - 1)},${h} L${X(0)},${h} Z" fill="url(#${gid})"/>` +
       `<path d="M${pts.join(' L')}" fill="none" style="stroke:${cor}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` +
       `<line class="tv-guia" x1="0" x2="0" y1="0" y2="${h}" style="stroke:var(--t-sep);opacity:0" vector-effect="non-scaling-stroke"/>`;
+    // balão com o dia e o total, por cima do ponto tocado
+    const ponto = el('span', 'tv-ponto'), balao = el('div', 'tv-balao'); ponto.style.setProperty('--c', cor); ponto.hidden = balao.hidden = true;
+    const area = el('div', 'tv-linha-area');
     const leitura = el('div', 'tv-leitura');
     const fmtD = d => (+d.slice(8)) + ' ' + MES3[+d.slice(5, 7) - 1];
     const delta = serie[n - 1].v - serie[0].v;
-    const repor = () => { leitura.replaceChildren(el('span', null, 'Hoje'), el('b', delta >= 0 ? 'tv-up' : 'tv-down', (delta >= 0 ? '▲ ' : '▼ ') + (esc ? TV_MASK : eur(Math.abs(delta))) + ' em ' + n + ' dias')); svg.querySelector('.tv-guia').style.opacity = 0; };
+    const repor = () => { leitura.replaceChildren(el('span', null, 'Hoje'), el('b', delta >= 0 ? 'tv-up' : 'tv-down', (delta >= 0 ? '▲ ' : '▼ ') + (esc ? TV_MASK : eur(Math.abs(delta))) + ' em ' + n + ' dias')); svg.querySelector('.tv-guia').style.opacity = 0; ponto.hidden = balao.hidden = true; };
     const ver = ev => {
       ev.stopPropagation(); const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - r.left) / r.width * (n - 1))));
       const g = svg.querySelector('.tv-guia'); g.setAttribute('x1', X(i)); g.setAttribute('x2', X(i)); g.style.opacity = 1;
-      leitura.replaceChildren(el('span', null, fmtD(serie[i].d)), el('b', null, esc ? TV_MASK : eur(serie[i].v)));
+      const px = X(i) / w * r.width, py = Y(serie[i].v) / h * r.height, dia = i ? serie[i].v - serie[i - 1].v : null;
+      ponto.style.left = px + 'px'; ponto.style.top = py + 'px'; ponto.hidden = false;
+      const mud = dia == null ? '' : Math.abs(dia) < 0.005 ? 'sem movimentos' : (esc ? (dia > 0 ? 'subiu' : 'desceu') : (dia > 0 ? '+' : '−') + eur(Math.abs(dia))) + ' neste dia';
+      balao.replaceChildren(el('span', 'tv-b-dia', fmtD(serie[i].d) + ' ' + serie[i].d.slice(0, 4)), el('b', null, esc ? TV_MASK : eur(serie[i].v)), ...(mud ? [el('span', 'tv-b-mud ' + (dia > 0.005 ? 'up' : dia < -0.005 ? 'down' : ''), mud)] : []));
+      balao.hidden = false;
+      const bw = balao.offsetWidth; balao.style.left = Math.max(bw / 2, Math.min(r.width - bw / 2, px)) + 'px'; balao.style.top = py + 'px';
+      balao.classList.toggle('baixo', py < balao.offsetHeight + 14);
     };
-    svg.addEventListener('pointermove', ver); svg.addEventListener('pointerdown', ver); svg.addEventListener('pointerleave', repor);
+    svg.addEventListener('pointermove', ver); svg.addEventListener('pointerdown', ver);
+    // com o rato esconde ao sair; no iPhone fica até tocares fora do gráfico
+    svg.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') repor(); });
+    document.addEventListener('pointerdown', ev => { if (!area.isConnected) return; if (!area.contains(ev.target)) repor(); });
     repor();
     const eixo = el('div', 'tv-eixo'); eixo.append(el('span', null, fmtD(serie[0].d)), el('span', null, 'hoje'));
-    wrap.append(seg, svg, eixo, leitura);
+    area.append(svg, ponto, balao);
+    wrap.append(seg, area, eixo, leitura);
     return wrap;
   }
   // linha pequena de cada conta (mesmo período do gráfico principal)
