@@ -1849,7 +1849,7 @@
   function tvLinha(esc) {
     const n = TV.dias, serie = tvSerie(n), w = 340, h = 120, ns = 'http://www.w3.org/2000/svg';
     const wrap = el('div', 'tv-linha'), seg = el('div', 'tv-seg');
-    [14, 30, 90].forEach(k => { const b = el('button', k === n ? 'on' : '', k + ' dias'); b.type = 'button'; b.onclick = ev => { ev.stopPropagation(); TV.dias = k; store.set('saldo.tv.dias', String(k)); tvDesenha(); }; seg.append(b); });
+    [14, 30, 90].forEach(k => { const b = el('button', k === n ? 'on' : '', k + 'd'); b.type = 'button'; b.setAttribute('aria-label', k + ' dias'); b.setAttribute('aria-pressed', String(k === n)); b.onclick = ev => { ev.stopPropagation(); TV.dias = k; store.set('saldo.tv.dias', String(k)); tvDesenha(); }; seg.append(b); });
     const vs = serie.map(s2 => s2.v), mn = Math.min(...vs), mx = Math.max(...vs), pad = (mx - mn) * 0.15 || 10, lo = mn - pad, hi = mx + pad;
     const X = i => 6 + i * ((w - 12) / Math.max(1, n - 1)), Y = v => 8 + (hi - v) / (hi - lo) * (h - 16);
     const subiu = serie[serie.length - 1].v >= serie[0].v, cor = subiu ? 'var(--t-green)' : 'var(--t-red)';
@@ -1887,7 +1887,9 @@
     repor();
     const eixo = el('div', 'tv-eixo'); eixo.append(el('span', null, fmtD(serie[0].d)), el('span', null, 'hoje'));
     area.append(svg, ponto, balao);
-    wrap.append(seg, area, eixo, leitura);
+    // os botões 14/30/90 dias ficam ao lado do total, encostados à direita
+    const slot = $('tv-seg-slot'); if (slot) slot.replaceChildren(seg); else wrap.append(seg);
+    wrap.append(area, eixo, leitura);
     return wrap;
   }
   // linha pequena de cada conta (mesmo período do gráfico principal)
@@ -1916,11 +1918,6 @@
     $('tv-updated').textContent = S.checked ? 'Atualizado às ' + hm(S.checked) : S.meta ? 'Dados de ' + (new Date(S.meta.modified)).toLocaleDateString('pt-PT') : 'Sem dados';
     const escT = !TV.revelados.has('__total');
     $('tv-total').classList.toggle('is-hidden', escT);
-    const acertadas = itens.filter(i => i.acerto).length;
-    const limTv = itens.filter(i => i.limite > 0);
-    $('tv-limite').hidden = !limTv.length;
-    if (limTv.length) $('tv-limite').textContent = limTv.map(i => 'Conta Ordenado ' + i.conta + ': ainda podes usar ' + tvEuro(Math.max(0, i.disponivel), escT) + ' de ' + tvEuro(i.limite, escT)).join(' · ');
-    $('tv-acertos').textContent = acertadas === itens.length ? 'Todas as contas acertadas com o saldo real' : acertadas ? acertadas + ' de ' + itens.length + ' contas acertadas com o saldo real' : 'Saldos calculados: toca no lápis de cada conta para pôr o saldo real';
     const hh = $('tv-total').querySelector('.tv-hero-head'); hh.replaceChild(tvBotaoOlho('__total', escT, 'total'), hh.querySelector('.tv-reveal'));
     $('tv-total-amount').textContent = tvEuro(total, escT);
     const atencao = itens.filter(i => tvEstado(i.disponivel)).length, st = tvEstado(total);
