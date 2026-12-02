@@ -656,6 +656,7 @@ body:not(.tab-contas) :is(.head-actions,#lede,.src-row,#pg){display:none}
 .ml-b:disabled{opacity:.3}
 .ml-tot{margin:-4px 0 8px}
 .tv-linha{display:grid;gap:6px}
+.dash-ant{display:inline-block;width:16px;height:0;border-top:2px dashed var(--muted);vertical-align:middle;margin-right:6px}
 .tv-amount-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tv-amount-row .tv-amount{min-width:0;font-size:clamp(24px,7.8vw,42px);white-space:nowrap}
 #tv-seg-slot{flex:0 0 auto}
@@ -786,7 +787,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
         <div class="ml-nav"><button type="button" class="ml-b" id="ml-ant" aria-label="Mês anterior">‹</button><span id="ml-mes"></span><button type="button" class="ml-b" id="ml-seg" aria-label="Mês seguinte">›</button></div></div>
       <p class="hint ml-tot" id="ml-tot"></p>
       <div class="chart" id="barras"><div class="tip" id="tip" hidden></div></div>
-      <div class="legend"><span><i class="dot in"></i>Receitas</span><span><i class="dot out"></i>Despesas</span></div>
+      <div class="legend"><span><i class="dot in"></i>Receitas</span><span><i class="dot out"></i>Despesas</span><span id="ml-leg-ant"><i class="dash-ant" aria-hidden="true"></i>Mês anterior</span></div>
     </section>
 
     <section class="card" id="ultimos" data-tab="inicio">
@@ -1164,6 +1165,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612021151"></script>
+<script src="app.js?v=202612021328"></script>
 </body>
 </html>

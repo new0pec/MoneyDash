@@ -454,23 +454,34 @@
     const ultimo = hj.slice(0, 7) === k ? +hj.slice(8) : dim;
     const rows = S.rows.filter(r => r.mes === k && r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta));
     const pd = d3.rollup(rows, v => ({ rc: d3.sum(v, r => r.tipo === 'Receita' ? r.montante : 0), d: -d3.sum(v, r => r.tipo === 'Despesa' ? r.montante : 0) }), r => +r.data.slice(8));
-    const dias = []; let ar = 0, ad = 0;
+    // começa no "dia 0" com 0 €, para as linhas subirem em vez de aparecerem como uma barra no início do mês
+    const dias = [{ d: 0, rc: 0, dp: 0, dRc: 0, dDp: 0 }]; let ar = 0, ad = 0;
     for (let d = 1; d <= ultimo; d++) { const o = pd.get(d) || { rc: 0, d: 0 }; ar += o.rc; ad += o.d; dias.push({ d, rc: ar, dp: ad, dRc: o.rc, dDp: o.d }); }
+    // o mês anterior, a tracejado, para comparares o ritmo
+    const kA = prevMes(k), dimA = new Date(+kA.slice(0, 4), +kA.slice(5, 7), 0).getDate();
+    const rowsA = S.rows.filter(r => r.mes === kA && r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta));
+    let ant = null;
+    if (rowsA.length) {
+      const pa = d3.rollup(rowsA, v => ({ rc: d3.sum(v, r => r.tipo === 'Receita' ? r.montante : 0), d: -d3.sum(v, r => r.tipo === 'Despesa' ? r.montante : 0) }), r => +r.data.slice(8));
+      ant = [{ d: 0, rc: 0, dp: 0 }]; let a1 = 0, a2 = 0;
+      for (let d = 1; d <= dim; d++) { if (d <= dimA) { const o = pa.get(d) || { rc: 0, d: 0 }; a1 += o.rc; a2 += o.d; } ant.push({ d, rc: a1, dp: a2 }); }
+    }
     const W = Math.max(240, box.clientWidth), H = 220, mt = 12, mb = 24;
     const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
       .attr('aria-label', 'Receitas e despesas acumuladas dia a dia em ' + mesLongo(k) + ': receitas ' + eur(ar) + ', despesas ' + eur(ad));
-    const y = d3.scaleLinear().domain([0, Math.max(ar, ad) || 1]).nice().range([H - mb, mt]);
+    const y = d3.scaleLinear().domain([0, Math.max(ar, ad, ant ? Math.max(ant[ant.length - 1].rc, ant[ant.length - 1].dp) : 0) || 1]).nice().range([H - mb, mt]);
     const gy = svg.append('g').attr('class', 'grid'), ticks = y.ticks(4);
     const tt = gy.selectAll('text').data(ticks).join('text').attr('y', d => y(d)).attr('dy', '0.32em').text(d => k0(d) + ' €');
     let ml = 0; tt.each(function () { ml = Math.max(ml, this.getComputedTextLength()); }); ml = Math.ceil(ml) + 10;
     tt.attr('x', ml - 8).attr('text-anchor', 'end');
     gy.selectAll('line').data(ticks).join('line').attr('x1', ml).attr('x2', W).attr('y1', d => y(d)).attr('y2', d => y(d)).attr('stroke-dasharray', d => d ? '2 4' : null);
-    const x = d3.scaleLinear().domain([1, dim]).range([ml + 4, W - 6]);
+    const x = d3.scaleLinear().domain([0, dim]).range([ml + 4, W - 6]);
     const marcas = [1, 5, 10, 15, 20, 25, dim].filter((v, i, a) => a.indexOf(v) === i && (v === dim || dim - v > 2));
     svg.append('g').selectAll('text').data(marcas).join('text').attr('x', d => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').style('font-size', '11px').style('fill', 'var(--muted)').text(d => d);
     const linha = key => d3.line().x(d => x(d.d)).y(d => y(d[key])).curve(d3.curveMonotoneX);
     const area = key => d3.area().x(d => x(d.d)).y0(H - mb).y1(d => y(d[key])).curve(d3.curveMonotoneX);
     const defs = svg.append('defs');
+    if (ant) [['rc', 'var(--pos)'], ['dp', 'var(--neg)']].forEach(([key, cor]) => svg.append('path').datum(ant).attr('d', linha(key)).attr('fill', 'none').style('stroke', cor).attr('stroke-width', 1.5).attr('stroke-dasharray', '4 4').style('opacity', .45));
     [['rc', 'var(--pos)'], ['dp', 'var(--neg)']].forEach(([key, cor]) => {
       const gr = defs.append('linearGradient').attr('id', 'ga-' + key).attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 1);
       gr.append('stop').attr('offset', 0).style('stop-color', cor).style('stop-opacity', .22); gr.append('stop').attr('offset', 1).style('stop-color', cor).style('stop-opacity', 0);
@@ -478,10 +489,13 @@
       const pth = svg.append('path').datum(dias).attr('d', linha(key)).attr('fill', 'none').style('stroke', cor).attr('stroke-width', 2.5).attr('stroke-linecap', 'round');
       if (!reduce && !drawnBars) { const L = pth.node().getTotalLength(); pth.attr('stroke-dasharray', L + ' ' + L).attr('stroke-dashoffset', L).transition().duration(900).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0); }
     });
+    // ponto no último dia, para se ver onde está o mês agora
+    const fim = dias[dias.length - 1];
+    if (fim.d) [['rc', 'var(--pos)'], ['dp', 'var(--neg)']].forEach(([key, cor]) => svg.append('circle').attr('cx', x(fim.d)).attr('cy', y(fim[key])).attr('r', 3.5).style('fill', cor).style('stroke', 'var(--panel)').attr('stroke-width', 1.5));
     const guia = svg.append('line').attr('y1', mt).attr('y2', H - mb).style('stroke', 'var(--line)').attr('stroke-width', 1).style('opacity', 0);
     const pR = svg.append('circle').attr('r', 4.5).style('fill', 'var(--pos)').style('opacity', 0), pD = svg.append('circle').attr('r', 4.5).style('fill', 'var(--neg)').style('opacity', 0);
     const mostra = e => {
-      const [px] = d3.pointer(e, svg.node()); const d = dias[Math.max(0, Math.min(dias.length - 1, Math.round(x.invert(px)) - 1))]; if (!d) return;
+      const [px] = d3.pointer(e, svg.node()); const d = dias[Math.max(1, Math.min(dias.length - 1, Math.round(x.invert(px))))]; if (!d) return;
       guia.attr('x1', x(d.d)).attr('x2', x(d.d)).style('opacity', 1); pR.attr('cx', x(d.d)).attr('cy', y(d.rc)).style('opacity', 1); pD.attr('cx', x(d.d)).attr('cy', y(d.dp)).style('opacity', 1);
       tip.hidden = false;
       tip.replaceChildren(el('b', null, d.d + ' de ' + MES[mm - 1]), el('div', null, 'Receitas até aqui  ' + eur(d.rc) + (d.dRc ? ' (+' + eur(d.dRc) + ' neste dia)' : '')), el('div', null, 'Despesas até aqui  ' + eur(d.dp) + (d.dDp ? ' (' + eur(d.dDp) + ' neste dia)' : '')), el('div', null, 'Saldo  ' + eur(d.rc - d.dp)));
@@ -490,6 +504,7 @@
     svg.append('rect').attr('x', ml).attr('y', mt).attr('width', W - ml).attr('height', H - mb - mt).attr('fill', 'transparent').style('cursor', 'crosshair')
       .on('pointermove pointerdown', mostra).on('pointerleave', () => { tip.hidden = true; guia.style('opacity', 0); pR.style('opacity', 0); pD.style('opacity', 0); });
     $('ml-tot').replaceChildren('Entraram ', el('b', 'pv-bom', eur(ar)), ' · saíram ', el('b', 'pv-mau', eur(ad)), ' · ', el('b', ar - ad >= 0 ? 'pv-bom' : 'pv-mau', (ar - ad >= 0 ? 'sobraram ' : 'faltaram ') + eur(Math.abs(ar - ad))));
+    $('ml-leg-ant').hidden = !ant;
     drawnBars = true;
   }
   const k0 = v => PRIV ? '•' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v));
