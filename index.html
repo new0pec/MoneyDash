@@ -27,7 +27,7 @@ button,input,select{font:inherit;color:inherit}
 .ios{position:fixed;inset:0;z-index:1;isolation:isolate;box-sizing:border-box;scroll-padding-top:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:max(env(safe-area-inset-top),20px) max(14px,calc((100% - 1100px) / 2)) calc(120px + env(safe-area-inset-bottom))}
 .ios-bg{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 140px);mask-image:linear-gradient(to bottom,transparent 0,#000 140px);position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--bg1) 16%,var(--page)) 0%,color-mix(in srgb,var(--bg2) 13%,var(--page)) 55%,color-mix(in srgb,var(--bg3) 12%,var(--page)) 100%)}
 /* desempenho no iPhone: os cartões estão sobre fundos já suaves, o desfoque não se vê e custava muito a desenhar */
-main.ios .card.glass,main.ios .sec-wrap .glass,#tv-total,.tv-list,.tv-distbox,.tv-foot .tv-glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+main.ios .card.glass,main.ios .sec-wrap .glass,#tv-total,.tv-list,.tv-distbox{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .topo-fade{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 26px);z-index:18;pointer-events:none;background:linear-gradient(to bottom,var(--barra,var(--page)) 0,var(--barra,var(--page)) env(safe-area-inset-top),color-mix(in srgb,var(--barra,var(--page)) 70%,transparent) calc(env(safe-area-inset-top) + 10px),transparent)}
 .ios-bg .orb{position:absolute;border-radius:50%}
 .ios-bg .o1{width:460px;height:460px;left:-140px;top:-120px;background:radial-gradient(circle,var(--o1),transparent 65%)}
@@ -298,8 +298,6 @@ html[data-esc=light] .tv{--t-label:#000;--t-label2:rgba(60,60,67,.8);--t-sep:rgb
 .tv-legend .sw{width:10px;height:10px;border-radius:3px}
 .tv-legend .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tv-legend .val{color:var(--t-label2)}
-.tv-foot{margin-top:22px;text-align:center}
-.tv-foot span{display:inline-block;padding:6px 14px;border-radius:999px;font-size:13px;color:var(--t-label2)}
 .total-card{cursor:pointer;display:block;width:100%;text-align:left;color:inherit;font:inherit}
 .total-card .tv-ver{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:14px;font-weight:600;color:var(--ac-ink,var(--ac))}
 @media (prefers-reduced-motion:reduce){.tv{scroll-behavior:auto}}
@@ -310,7 +308,6 @@ html[data-esc=light] .tv{--t-label:#000;--t-label2:rgba(60,60,67,.8);--t-sep:rgb
 .tv-h2row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .tv-h2row .tv-h2{margin-right:0}
 .tv-link{border:0;background:none;color:var(--ac-ink,var(--ac));font-weight:600;font-size:15px;cursor:pointer;margin-right:4px}
-.tv-hint{margin:-4px 4px 10px;font-size:13px;color:var(--t-label2)}
 #sh-acerto{z-index:50}
 .tv-click{cursor:pointer}
 .tv-click:active{background:var(--t-fill)}
@@ -1155,7 +1152,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       </section>
       <section id="tv-contas" aria-labelledby="tv-contas-title">
         <div class="tv-h2row"><h2 class="tv-h2" id="tv-contas-title">Contas</h2><button type="button" class="tv-link" id="tv-nova-conta">+ Nova conta</button></div>
-        <p class="tv-hint">Olho para mostrar ou esconder o saldo · lápis para pôr o saldo real que vês na app do banco.</p>
         <ul class="tv-list" id="tv-cards"></ul>
       </section>
       <section id="tv-dist" aria-labelledby="tv-dist-title">
@@ -1163,12 +1159,11 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
         <div class="tv-distbox"><div class="tv-stack" id="tv-stack"></div><ul class="tv-legend" id="tv-legend"></ul></div>
       </section>
     </main>
-    <p class="tv-foot"><span class="tv-glass">Saldos com os acertos que fizeste · variação diária calculada a partir dos movimentos</span></p>
   </div>
 </div>
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612021134"></script>
+<script src="app.js?v=202612021151"></script>
 </body>
 </html>
