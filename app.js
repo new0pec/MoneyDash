@@ -405,37 +405,14 @@
     sel.replaceChildren(new Option('Todas as contas', ''), ...cs.map(x => new Option(x.conta, x.conta)));
     sel.value = S.conta;
 
-    // Resumo
-    $('liquido').textContent = r ? eur(r.liquido) : '—';
-    $('liquido').style.color = r && r.liquido < 0 ? 'var(--hero-neg,var(--neg))' : '';
-    $('receitas').textContent = r ? eur(r.receitas) : '—';
-    $('despesas').textContent = r ? eur(r.despesas) : '—';
-    if (r && r.var_despesas != null) {
-      const v = r.var_despesas;
-      $('delta').replaceChildren(el('span', v > 0 ? 'bad' : 'good', (v > 0 ? '+' : '') + v + ' %'), el('span', 'muted', ' despesas face ao mês anterior'));
-    } else if (r) {
-      $('delta').replaceChildren(el('span', 'muted', r.periodo === 'ano' ? 'Média mensal de despesas: ' + eur0(r.despesas / Math.max(1, r.meses)) : 'Sem mês anterior para comparar'));
-    }
     // Cada cartão desenha-se à parte: um erro num deles não deixa a app em branco
-    const passos = [() => drawRing(r), drawBars, drawGroups, drawSoma, drawCats, () => drawTiles(cs), drawList, drawUltimos, drawRapido, drawFixos,
-      drawPrevisao, drawSemTag, drawMetas, drawSemana, drawKpis, drawDonut, drawAnos, verificaAvisos, drawCalendario,
+    const passos = [drawBars, drawGroups, drawSoma, drawCats, () => drawTiles(cs), drawList, drawRapido, drawFixos,
+      drawPrevisao, drawSemTag, drawMetas, drawKpis, drawDonut, drawAnos, verificaAvisos, drawCalendario,
       () => { if ($('pg-q').value) pesquisaGlobal($('pg-q').value); }, drawListas];
     for (const f of passos) { try { f(); } catch (e) { console.error('Erro ao desenhar', f.name || '', e); } }
     if (typeof TV !== 'undefined') TV.pronto = false;
     if (typeof tvDesenha === 'function' && TV.aberta) tvDesenha();
     else if (!tvJaAbriu && S.rows.length && typeof abrirTotal === 'function') setTimeout(() => { if (!tvJaAbriu) abrirTotal(); }, 0);
-  }
-
-  function drawRing(r) {
-    const box = $('ring'); box.replaceChildren();
-    if (!r || r.gasto_pct == null) return;
-    const W = 150, R = 62, C = 2 * Math.PI * R, pct = r.gasto_pct, frac = Math.min(pct, 100) / 100;
-    const col = pct > 100 ? 'var(--neg)' : pct > 90 ? '#FF9F0A' : 'var(--pos)';
-    const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${W}`).attr('role', 'img').attr('aria-label', `Gastaste ${pct}% da receita do período`);
-    svg.append('circle').attr('cx', W / 2).attr('cy', W / 2).attr('r', R).attr('fill', 'none').style('stroke', 'var(--line)').attr('stroke-width', 16);
-    const arc = svg.append('circle').attr('cx', W / 2).attr('cy', W / 2).attr('r', R).attr('fill', 'none').style('stroke', col).attr('stroke-width', 16).attr('stroke-linecap', 'round').attr('transform', `rotate(-90 ${W / 2} ${W / 2})`).attr('stroke-dasharray', C);
-    if (reduce) arc.attr('stroke-dashoffset', C * (1 - frac)); else arc.attr('stroke-dashoffset', C).transition().duration(900).ease(d3.easeCubicOut).attr('stroke-dashoffset', C * (1 - frac));
-    const c = el('div', 'ring-c'); c.append(el('strong', null, pct + '%'), el('span', null, 'da receita gasta')); box.append(c);
   }
 
   // Receitas e despesas dia a dia (acumuladas) no mês escolhido ou no mais recente
@@ -742,7 +719,6 @@
     const cs = todas.filter(r => !r.oculta), esc = todas.filter(r => r.oculta);
     const total = d3.sum(cs, r => r.saldo), acertadas = cs.filter(r => r.acerto).length;
     $('total-contas').textContent = eur(total);
-    $('ini-total-v').textContent = eur(total); $('ini-total-v').style.color = total < 0 ? 'var(--neg)' : '';
     $('total-contas').style.color = total < 0 ? 'var(--hero-neg,var(--neg))' : '';
     const comLim = cs.filter(r => r.limite > 0);
     $('total-limite').hidden = !comLim.length;
@@ -1063,74 +1039,10 @@
   $('me-del').addEventListener('click', () => { if (!ME || !window.confirm('Apagar esta meta?')) return; M.metas = (M.metas || []).filter(x => x.id !== ME.id); fechar('sh-meta'); saveManuais('Meta apagada'); });
   $('nova-meta').addEventListener('click', () => abrirMeta(null));
 
-  // ---------- 10. Resumo da semana ----------
-  const isoDia2 = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-  function semanaRef() {
-    const d = new Date(hoje() + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7);
-    const desp = S.rows.filter(r => r.tipo === 'Despesa' && (!S.conta || r.conta === S.conta));
-    for (let i = 0; i < 12; i++) {
-      const ini = isoDia2(d), f = new Date(d); f.setDate(f.getDate() + 6); const fim = isoDia2(f);
-      if (desp.some(r => r.data >= ini && r.data <= fim)) return { ini, fim };
-      d.setDate(d.getDate() - 7);
-    }
-    return null;
-  }
-  function slidesSemana() {
-    const w = semanaRef(); if (!w) return null;
-    const desp = S.rows.filter(r => r.tipo === 'Despesa' && (!S.conta || r.conta === S.conta));
-    const pIni = new Date(w.ini + 'T12:00'); pIni.setDate(pIni.getDate() - 7); const pFim = new Date(w.ini + 'T12:00'); pFim.setDate(pFim.getDate() - 1);
-    const sem = desp.filter(r => r.data >= w.ini && r.data <= w.fim), ant = desp.filter(r => r.data >= isoDia2(pIni) && r.data <= isoDia2(pFim));
-    const tot = -d3.sum(sem, r => r.montante), tA = -d3.sum(ant, r => r.montante);
-    const fmt = x => (+x.slice(8)) + ' ' + MES3[+x.slice(5, 7) - 1];
-    const sl = [];
-    const dif = tA ? Math.round((tot - tA) / tA * 100) : null;
-    sl.push(['Semana de ' + fmt(w.ini) + ' a ' + fmt(w.fim), 'Gastaste ' + eur(tot), dif == null ? sem.length + ' movimentos' : Math.abs(dif) + '% ' + (dif <= 0 ? 'menos' : 'mais') + ' do que na semana anterior (' + eur(tA) + ')']);
-    const porTag = new Map(); for (const r of sem) for (const t of (r.ftags.length ? r.ftags : [r.categoria])) { const o = porTag.get(t) || { v: 0, n: 0 }; o.v -= r.montante; o.n++; porTag.set(t, o); }
-    const tt = [...porTag].sort((a, b) => b[1].v - a[1].v)[0];
-    if (tt) sl.push(['Onde foi mais', (S.rows.some(r => (r.ftags || []).includes(tt[0])) ? '#' : '') + tt[0] + ' · ' + eur(tt[1].v), tt[1].n + (tt[1].n === 1 ? ' movimento' : ' movimentos') + ' · ' + Math.round(tt[1].v / (tot || 1) * 100) + '% da semana']);
-    const porDia = d3.rollup(sem, v => -d3.sum(v, r => r.montante), r => r.data), dd = [...porDia].sort((a, b) => b[1] - a[1])[0];
-    if (dd) { const nd = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(dd[0] + 'T12:00').getDay()];
-      const cats = [...d3.rollup(sem.filter(r => r.data === dd[0]), v => -d3.sum(v, r => r.montante), r => r.categoria)].sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
-      sl.push(['Dia mais caro', nd + ' · ' + eur(dd[1]), cats.join(' e ')]); }
-    const comLim = (M.somas || []).filter(sm => sm.limite > 0);
-    if (comLim.length) {
-      const mA = w.fim.slice(0, 7), rowsM = S.rows.filter(r => r.mes === mA && r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta));
-      const passou = comLim.filter(sm => somaTags(sm.tags, rowsM).total > sm.limite);
-      sl.push([passou.length ? 'Atenção aos orçamentos' : 'Bom trabalho', (comLim.length - passou.length) + ' de ' + comLim.length + ' orçamentos dentro do limite', passou.length ? 'Passou: ' + passou.map(x => x.nome).join(', ') : 'Em ' + MES[+mA.slice(5, 7) - 1] + ', até agora']);
-    } else {
-      const rec = d3.sum(S.rows.filter(r => r.tipo === 'Receita' && r.data >= w.ini && r.data <= w.fim && (!S.conta || r.conta === S.conta)), r => r.montante);
-      sl.push(['Entrou na semana', '+' + eur(rec), 'Põe limites nas Somas guardadas para ver aqui os orçamentos']);
-    }
-    return { w, sl };
-  }
-  let ST = null;
-  function drawSemana() {
-    const x = slidesSemana(); $('semana-card').classList.toggle('fora-dados', !x); if (!x) return;
-    const fmt = d => (+d.slice(8)) + ' ' + MES3[+d.slice(5, 7) - 1];
-    $('semana-sub').textContent = fmt(x.w.ini) + ' a ' + fmt(x.w.fim) + ' · ' + x.sl[0][1];
-    $('semana-novo').hidden = new Date().getDay() !== 1;
-  }
-  function abrirStory() { const x = slidesSemana(); if (!x) return; ST = { sl: x.sl, i: 0 }; $('story').hidden = false; storyDesenha(); }
-  function storyDesenha() {
-    const [a, b, c] = ST.sl[ST.i];
-    $('st-dots').replaceChildren(...ST.sl.map((_, i) => el('i', i <= ST.i ? 'on' : '')));
-    $('st-a').textContent = a; $('st-b').textContent = b; $('st-c').textContent = c;
-    $('st-dica').textContent = ST.i < ST.sl.length - 1 ? 'Toca à direita para continuar' : 'Toca para fechar';
-  }
-  $('semana-card').addEventListener('click', abrirStory);
-  $('st-x').addEventListener('click', e => { e.stopPropagation(); $('story').hidden = true; });
-  $('story').addEventListener('click', e => {
-    if (!ST) return; const esq = e.clientX < window.innerWidth / 3;
-    if (esq) ST.i = Math.max(0, ST.i - 1); else if (ST.i < ST.sl.length - 1) ST.i++; else { $('story').hidden = true; return; }
-    storyDesenha();
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('story').hidden) $('story').hidden = true; });
-
   // ---------- Painel: números principais ----------
   function drawKpis() {
-    const hj = hoje(), mA = hj.slice(0, 7), cs = contasAtivas();
-    const total = d3.sum(cs, c => c.saldo), kp = [];
-    kp.push({ l: 'Total disponível', v: eur(total), s: cs.length + ' contas', ir: () => irPara('contas') });
+    const hj = hoje(), mA = hj.slice(0, 7);
+    const kp = [];
     const rowsM = S.rows.filter(r => r.mes === mA && r.tipo === 'Despesa' && (!S.conta || r.conta === S.conta));
     const gM = -d3.sum(rowsM, r => r.montante), ant = S.rows.filter(r => r.mes === prevMes(mA) && r.tipo === 'Despesa' && (!S.conta || r.conta === S.conta) && +r.data.slice(8) <= +hj.slice(8));
     const gA = -d3.sum(ant, r => r.montante), dif = gA ? Math.round((gM - gA) / gA * 100) : null;
@@ -1173,7 +1085,7 @@
   }
 
   // ---------- Personalizar Painel e Contas (arrastar, setas, meia largura, esconder) ----------
-  const BLOCOS = [['kpis', 'Números principais'], ['donut-card', 'Para onde vai o dinheiro'], ['semana-card', 'Resumo da semana'], ['ini-total', 'Total disponível'], ['previsao', 'Previsão do fim do mês'], ['rapido-card', 'Adicionar rápido'], ['resumo', 'Saldo do período'], ['fixos-card', 'Próximos pagamentos'], ['mensal', 'Receitas e despesas por mês'], ['ultimos', 'Últimos movimentos']];
+  const BLOCOS = [['kpis', 'Números principais'], ['donut-card', 'Para onde vai o dinheiro'], ['previsao', 'Previsão do fim do mês'], ['rapido-card', 'Adicionar rápido'], ['resumo', 'Saldo do período'], ['fixos-card', 'Próximos pagamentos'], ['mensal', 'Receitas e despesas dia a dia'], ['ultimos', 'Últimos movimentos']];
   const PAINEIS = { inicio: { chave: 'saldo.painel', blocos: BLOCOS }, contas: { chave: 'saldo.painel.contas', blocos: [['abrir-total', 'Total disponível'], ['contas-lista', 'Contas'], ['soma', 'Somas guardadas'], ['metas-card', 'Metas de poupança']] } };
   Object.entries(PAINEIS).forEach(([tab, p]) => p.blocos.forEach(([id]) => { const e = $(id); if (e) { e.dataset.bloco = id; e.dataset.painel = tab; } }));
   function cfgPainel(tab) {
@@ -1377,19 +1289,6 @@
 
   // ordem de data e hora: dias mais recentes primeiro e, no mesmo dia, o último registado primeiro
   const maisRecente = (a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : (b.ord || 0) - (a.ord || 0));
-  function drawUltimos() {
-    const rows = S.rows.filter(r => !S.conta || r.conta === S.conta).slice().sort(maisRecente).slice(0, 5);
-    if (!rows.length) { $('ult-lista').replaceChildren(el('li', 'empty', 'Sem movimentos.')); return; }
-    $('ult-lista').replaceChildren(...rows.map(r => {
-      const li = el('li', 'tx-wrap'), row = el('div', 'tx'), mid = el('div'); mid.style.minWidth = '0';
-      const [, m, dd] = r.data.split('-');
-      mid.append(el('div', 'tx-t', r.categoria), el('div', 'tx-s', [(+dd) + ' ' + MES[+m - 1].slice(0, 3), (r.tags || []).map(t => '#' + t).join(' '), r.conta].filter(Boolean).join(' · ')));
-      const ti = el('div', 'tx-ico', ico(r.categoria)); ti.style.background = gcol(r.grupo); aplicaCapa(ti, r.categoria);
-      row.append(ti, mid, el('div', 'tx-v' + (r.tipo === 'Transferência' ? ' mov' : r.montante > 0 ? ' pos' : ''), (r.montante > 0 ? '+' : '') + eur(r.montante)));
-      li.append(row); return li;
-    }));
-  }
-
   // ---------- Menu de baixo (separadores) ----------
   const TABS = ['inicio', 'contas', 'gastos', 'movimentos', 'ajustes'];
   let TAB = (() => { const h = (location.hash || '').slice(1), g = store.get('saldo.tab'); return TABS.includes(h) ? h : TABS.includes(g) ? g : 'inicio'; })();
@@ -1435,8 +1334,6 @@
     b.addEventListener('click', () => irPara(b.dataset.ir));
   });
   document.querySelectorAll('#ajustes [data-clica]').forEach(b => b.addEventListener('click', () => { const alvo = $(b.dataset.clica); if (alvo) alvo.click(); }));
-  $('ini-total').addEventListener('click', () => $('abrir-total').click());
-  $('ver-todos').addEventListener('click', () => irPara('movimentos'));
   $('pg-q').addEventListener('input', e => pesquisaGlobal(e.target.value));
   $('pg-q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; pesquisaGlobal(''); } });
   document.addEventListener('click', e => { if (!e.target.closest('#pg')) $('pg-res').hidden = true; });

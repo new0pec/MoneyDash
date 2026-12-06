@@ -66,18 +66,7 @@ main.ios .card.glass,main.ios .sec-wrap .glass,#tv-total,.tv-list,.tv-distbox{-w
 .label{margin:0;font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .dot.in{background:var(--pos)}.dot.out{background:var(--neg)}
-.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-.hero-main{flex:1 1 260px;min-width:0}
-.hero-num{margin:4px 0 2px;font-size:46px;line-height:1.05;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.hero-delta{margin:0 0 14px;font-size:14px;font-weight:600;min-height:18px}
-.good{color:var(--pos)}.bad{color:var(--neg)}.muted{color:var(--muted);font-weight:500}
-.split{display:flex;gap:28px;flex-wrap:wrap}
-.split-num{margin:2px 0 0;font-size:22px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.ring{flex:0 0 auto;width:150px;height:150px;position:relative;margin:0 auto}
-.ring svg{width:100%;height:100%;overflow:visible}
-.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.ring-c strong{font-size:30px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.ring-c span{font-size:11px;color:var(--muted);font-weight:600;max-width:90px;line-height:1.2}
+.muted{color:var(--muted);font-weight:500}
 .card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .card-head h2,.sec-title{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
 .hint{margin:0;font-size:13px;color:var(--muted)}
@@ -473,20 +462,6 @@ span.mf-num{color:var(--muted);font-weight:500}
 .ar-fim{font-size:16px;font-weight:600;color:var(--pos);padding:14px 2px}
 .meta-de{font-size:14px;font-weight:600;color:var(--muted)}
 .meta-add{align-self:flex-start;background:var(--pos);color:var(--pos-txt)}
-.semana-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
-.semana-card .rq-t{flex:1}
-.sem-ico{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--ac);color:var(--ac-txt);display:flex;align-items:center;justify-content:center;font-size:14px}
-.sem-novo{font-size:11px;background:var(--neg);color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
-.story{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
-.st-box{position:relative;width:min(420px,100%);height:min(640px,100%);border-radius:28px;padding:22px;background:linear-gradient(160deg,#c2410c,#9d174d);color:#fff;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;user-select:none}
-.st-dots{display:flex;gap:5px;padding-right:40px}
-.st-dots i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.35)}
-.st-dots i.on{background:#fff}
-.st-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.2);color:#fff;font-size:22px;cursor:pointer}
-.st-a{font-size:17px;font-weight:600;margin:0;opacity:.95}
-.st-b{font-size:34px;font-weight:800;line-height:1.15;margin:0 0 10px;letter-spacing:-.5px}
-.st-c{font-size:17px;margin:0;opacity:.95}
-.st-dica{font-size:13px;opacity:.8;margin:0}
 .sc-tags{display:flex;flex-wrap:wrap;gap:4px}
 .sc-tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--ac) 22%,transparent)}
 .sc-sub{font-size:12px;color:var(--muted)}
@@ -498,10 +473,6 @@ span.mf-num{color:var(--muted);font-weight:500}
 .tabbar button[aria-selected="true"]{border-color:var(--ac)}
 .tabbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 body.tab-ajustes .fab,body.sem-dados .tabbar{display:none}
-.ini-total{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
-.ini-total .label{display:block}
-.ini-v{display:block;font-size:28px;font-weight:800;letter-spacing:-.5px}
-.txlist.mini{max-height:none}
 .aj-lista{display:flex;flex-direction:column}
 .aj{display:flex;align-items:center;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .aj-i{display:flex;align-items:center;justify-content:center;font-weight:800}
@@ -518,6 +489,7 @@ body.tab-ajustes .fab,body.sem-dados .tabbar{display:none}
 #app>*{min-width:0}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-bottom:14px}
 .kpis .kpi{margin:0}
+.kpis>:last-child:nth-child(odd){grid-column:1/-1}
 .controls .chips{flex:1 1 100%;min-width:0}
 .controls .pill{flex:1 1 0;min-width:0}
 @media (min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -551,7 +523,7 @@ body.tab-ajustes .fab,body.sem-dados .tabbar{display:none}
 .tg-del{border:0;background:color-mix(in srgb,var(--fg) 9%,transparent);width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;color:var(--muted);flex:0 0 auto}
 #sh-tags,#sh-lista{z-index:50}
 [hidden]{display:none!important}
-@media (max-width:520px){.title{font-size:34px}.hero-num{font-size:38px}.ring{width:132px;height:132px}.ring-c strong{font-size:25px}.ring-c span{max-width:72px}}
+@media (max-width:520px){.title{font-size:34px}}
 @media (prefers-reduced-motion:no-preference){.card,.tile{animation:in .5s cubic-bezier(.2,.8,.2,1) both}from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 
 /* ===== Design nuvifit: cartões de vidro com contorno fino, menu em comprimido, títulos de secção ===== */
@@ -564,7 +536,7 @@ body.tab-ajustes .fab,body.sem-dados .tabbar{display:none}
 .card-head h2{letter-spacing:-.02em}
 /* destaque com gradiente, como o cartão principal do nuvifit */
 #resumo,.total-card{background:var(--g,color-mix(in srgb,var(--panel) 70%,transparent));color:var(--hero-ink,inherit)}
-#resumo .label,#resumo .muted,#resumo .ring-c span,.total-card .label,.total-card .hint,.total-card .total-lim,.total-card .tv-ver{color:color-mix(in srgb,var(--hero-ink,var(--fg)) 86%,transparent)}
+#resumo .label,#resumo .muted,.total-card .label,.total-card .hint,.total-card .total-lim,.total-card .tv-ver{color:color-mix(in srgb,var(--hero-ink,var(--fg)) 86%,transparent)}
 /* menu de baixo */
 .tabbar{left:14px;right:14px;bottom:max(env(safe-area-inset-bottom),18px);height:66px;padding:0 6px;align-items:center;border-radius:33px;border:1px solid var(--bc);box-shadow:0 0 0 .5px var(--bc),inset 0 1px 0 rgba(255,255,255,.6),0 3px 8px -3px rgba(60,45,25,.14),0 12px 24px -12px rgba(60,45,25,.28)}
 .tabbar button{height:56px;min-height:56px;border-radius:28px;border:0;font-size:10.5px;font-weight:600;color:var(--muted);transition:all .3s var(--ease)}
@@ -608,7 +580,7 @@ body.fab-fora .fab{transform:translateY(24px) scale(.8);opacity:0;pointer-events
 :root{--bc:color-mix(in srgb,var(--ac) 42%,transparent)}
 /* ===== Cartões dentro de cartões: outra cor para se destacarem ===== */
 :root{--card2:color-mix(in srgb,var(--ac) 9%,color-mix(in srgb,var(--fg) 4%,var(--panel)))}
-.card :is(.scard,.rq,.ar-mv,.sm-st,.ini-total,.anos-t),.sheet :is(.scard,.sm-st,.ar-mv){background:var(--card2)!important;border-color:color-mix(in srgb,var(--ac) 30%,var(--line))!important}
+.card :is(.scard,.rq,.ar-mv,.sm-st,.anos-t),.sheet :is(.scard,.sm-st,.ar-mv){background:var(--card2)!important;border-color:color-mix(in srgb,var(--ac) 30%,var(--line))!important}
 .card .scard{box-shadow:0 2px 8px -4px rgba(0,0,0,.18)}
 /* ===== Painel e Contas em grelha: cada bloco inteiro ou meia largura ===== */
 body.tab-inicio #app,body.tab-contas #app{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}
@@ -731,19 +703,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <select class="pill" id="conta" aria-label="Conta"></select>
     </div>
 
-    <section class="card hero" id="resumo" data-tab="inicio">
-      <div class="hero-main">
-        <p class="label">Saldo líquido do período</p>
-        <p class="hero-num" id="liquido">—</p>
-        <p class="hero-delta" id="delta"></p>
-        <div class="split">
-          <div><p class="label"><i class="dot in"></i>Receitas</p><p class="split-num" id="receitas">—</p></div>
-          <div><p class="label"><i class="dot out"></i>Despesas</p><p class="split-num" id="despesas">—</p></div>
-        </div>
-      </div>
-      <div class="ring" id="ring"></div>
-    </section>
-
     <div class="painel-top" data-tab="inicio" data-fixo><button type="button" class="link ed-toggle" data-painel="inicio">Personalizar painel</button></div>
 
     <section class="kpis" id="kpis" data-tab="inicio" aria-label="Números principais"></section>
@@ -752,16 +711,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <div class="card-head"><h2>Para onde vai o dinheiro</h2><span class="hint" id="donut-per"></span></div>
       <div class="donut-wrap"><svg class="donut" id="donut" viewBox="0 0 120 120" role="img"></svg><ul class="donut-leg" id="donut-leg"></ul></div>
     </section>
-
-    <button type="button" class="card semana-card" id="semana-card" data-tab="inicio" aria-label="Abrir o resumo da semana">
-      <span class="sem-ico" aria-hidden="true">▶</span>
-      <span class="rq-t"><b>Resumo da semana <span class="sem-novo" id="semana-novo" hidden>Novo</span></b><small id="semana-sub"></small></span>
-      <span class="mf-chev" aria-hidden="true">›</span>
-    </button>
-
-    <button type="button" class="card ini-total" id="ini-total" data-tab="inicio" aria-label="Ver o total disponível">
-      <span><span class="label">Total disponível</span><span class="ini-v" id="ini-total-v">—</span></span><span class="tv-ver">Ver <span aria-hidden="true">›</span></span>
-    </button>
 
     <section class="card" id="previsao" data-tab="inicio">
       <div class="card-head"><h2>Previsão do fim do mês</h2></div>
@@ -788,11 +737,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <p class="hint ml-tot" id="ml-tot"></p>
       <div class="chart" id="barras"><div class="tip" id="tip" hidden></div></div>
       <div class="legend"><span><i class="dot in"></i>Receitas</span><span><i class="dot out"></i>Despesas</span><span id="ml-leg-ant"><i class="dash-ant" aria-hidden="true"></i>Mês anterior</span></div>
-    </section>
-
-    <section class="card" id="ultimos" data-tab="inicio">
-      <div class="card-head"><h2>Últimos movimentos</h2><button type="button" class="link" id="ver-todos">Ver todos</button></div>
-      <ul class="txlist mini" id="ult-lista"></ul>
     </section>
 
     <section class="card" id="anos-card" data-tab="gastos">
@@ -1079,15 +1023,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
   </div>
 </div>
 
-<div class="story" id="story" hidden role="dialog" aria-modal="true" aria-label="Resumo da semana">
-  <div class="st-box">
-    <div class="st-dots" id="st-dots"></div>
-    <button type="button" class="st-x" id="st-x" aria-label="Fechar">×</button>
-    <p class="st-a" id="st-a"></p>
-    <div><p class="st-b" id="st-b"></p><p class="st-c" id="st-c"></p></div>
-    <p class="st-dica" id="st-dica"></p>
-  </div>
-</div>
 
 <div class="ed-barra glass" id="ed-barra" hidden role="toolbar" aria-label="Personalizar">
   <span><b>A personalizar</b><small>Arrasta por ⋮⋮ ou usa as setas · ½ para meia largura · olho para esconder</small></span>
@@ -1165,6 +1100,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612021328"></script>
+<script src="app.js?v=202612061249"></script>
 </body>
 </html>
