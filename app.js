@@ -1054,9 +1054,6 @@
       const passou = comLim.filter(sm => somaTags(sm.tags, pm).total > sm.limite).length;
       kp.push({ l: 'Orçamentos do mês', v: Math.round(usado / lim * 100) + '%', s: passou ? passou + ' passaram o limite' : 'todos dentro do limite', cls: passou ? 'mau' : 'bom', ir: () => irPara('gastos') });
     } else kp.push({ l: 'Orçamentos', v: '—', s: 'põe limites nas Somas guardadas', ir: () => irPara('gastos') });
-    const pv = memo('previsao', previsaoCalc);
-    kp.push(pv ? { l: 'Fim do mês', v: (pv.sobra >= 0 ? '+' : '−') + eur(Math.abs(pv.sobra)), s: pv.sobra >= 0 ? 'previsão do que sobra' : 'previsão do que falta', cls: pv.sobra >= 0 ? 'bom' : 'mau', ir: () => $('previsao').scrollIntoView({ behavior: 'smooth', block: 'center' }) }
-      : { l: 'Fim do mês', v: '—', s: 'sem dados deste mês' });
     $('kpis').replaceChildren(...kp.map(x => { const b = el('button', 'card kpi'); b.type = 'button'; const v = el('b', x.cls || '', x.v); const sub = el('span', x.cls || '', x.s); b.append(el('small', '', x.l), v, sub); if (x.ir) b.onclick = x.ir; return b; }));
   }
 
