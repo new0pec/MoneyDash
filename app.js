@@ -1870,7 +1870,7 @@
     const hh = $('tv-total').querySelector('.tv-hero-head'); hh.replaceChild(tvBotaoOlho('__total', escT, 'total'), hh.querySelector('.tv-reveal'));
     $('tv-total-amount').textContent = tvEuro(total, escT);
     const atencao = itens.filter(i => tvEstado(i.disponivel)).length, st = tvEstado(total);
-    $('tv-total-meta').replaceChildren(el('span', 'tv-st ' + st, TV_ESTADO[st]), el('span', 'tv-meta-l', itens.length + ' contas' + (atencao ? ' · ' + atencao + ' a precisar de atenção' : '')));
+    $('tv-total-meta').replaceChildren(el('span', 'tv-st ' + st, TV_ESTADO[st]), el('span', 'tv-meta-l', itens.length + (itens.length === 1 ? ' conta' : ' contas') + (atencao ? ' · ' + atencao + ' a precisar de atenção' : '')));
     $('tv-total-trend').replaceChildren(tvLinha(escT));
     const positivos = d3.sum(itens, i => Math.max(i.saldo, 0)), cor = idx => `var(--s${(idx % 6) + 1})`;
     const quotas = itens.map(i => positivos > 0 ? Math.max(i.saldo, 0) / positivos : 0);
@@ -2414,7 +2414,25 @@
   });
   $('aviso-copia-ok').addEventListener('click', () => guardarCopia().catch(e => toast(e.message, true)));
   $('aviso-copia-x').addEventListener('click', () => { store.set(ADIA_KEY, String(Date.now() + 864e5)); avisoCopia(); });
-  $('onboard-conta').addEventListener('click', () => $('nova-conta').click());
+  // boas-vindas: três passos → pergunta do saldo da conta principal
+  const onbPasso = n => { $('onb-1').hidden = n !== 1; $('onb-2').hidden = n !== 2; $('onb-erro').textContent = ''; if (n === 2) setTimeout(() => $('onb-nome').focus(), 50); };
+  $('onb-comecar').addEventListener('click', () => onbPasso(2));
+  $('onb-voltar').addEventListener('click', () => onbPasso(1));
+  $('onb-copia').addEventListener('click', () => $('dd-ficheiro').click());
+  for (const id of ['onb-nome', 'onb-valor']) $(id).addEventListener('input', () => { $('onb-erro').textContent = ''; });
+  $('onb-2').addEventListener('submit', e => {
+    e.preventDefault();
+    const nome = $('onb-nome').value.trim() || 'Conta à ordem';
+    const txt = $('onb-valor').value.replace(/\s/g, '').replace(/€/g, '').replace(/−/g, '-');
+    const v = txt ? numPT(txt) : 0;
+    if (!isFinite(v)) { $('onb-erro').textContent = 'Escreve o saldo que a app do banco mostra, por exemplo 1250,00.'; $('onb-valor').focus(); return; }
+    if (!M.contas.includes(nome)) M.contas.push(nome);
+    M.saldos[nome] = { real: Math.round(v * 100) / 100, calc: 0, em: new Date().toISOString() };
+    M.limites = M.limites || {}; M.limites[nome] = 0;
+    onbPasso(1); $('onb-nome').value = ''; $('onb-valor').value = '';
+    saveManuais('Conta ' + nome + ' criada');
+    abrirTotal();
+  });
   $('onboard-restaurar').addEventListener('click', () => $('dd-ficheiro').click());
 
   // ---------- Arranque ----------

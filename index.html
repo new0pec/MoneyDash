@@ -641,6 +641,27 @@ body:not(.tab-contas) :is(.head-actions,#lede,.src-row,#pg){display:none}
 .fo-nova{display:flex!important;align-items:center;justify-content:center}
 .fo-nova>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--ac);border:2px dashed color-mix(in srgb,var(--ac) 50%,transparent);border-radius:18px}
 body.modo-local .so-dbx,body.modo-local #refresh,body:not(.modo-local) .so-local{display:none!important}
+#onboard-local{text-align:left;max-width:420px;margin:0 auto}
+#onboard-local h2{font-size:28px;line-height:1.2;letter-spacing:-.4px;margin:4px 0 24px}
+.onb-lista{list-style:none;padding:0;margin:0 0 28px;display:flex;flex-direction:column;gap:18px}
+.onb-lista li{display:flex;gap:14px;align-items:flex-start;opacity:.55}
+.onb-lista li.on{opacity:1}
+.onb-lista b{display:block;font-size:16px}
+.onb-lista small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.onb-n{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--fg);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.onb-lista li.on .onb-n{background:var(--ac);border-color:var(--ac);color:var(--ac-txt)}
+.onb-bt{display:flex;justify-content:center;width:100%;padding:14px;font-size:16px}
+.onb-sec{display:block;width:100%;text-align:center;padding:12px;margin-top:4px;font-size:15px}
+.onb-voltar{padding:0;margin:0 0 14px;font-size:15px}
+.onb-campo{display:block;background:color-mix(in srgb,var(--fg) 6%,transparent);border:1.5px solid transparent;border-radius:16px;padding:10px 14px;margin:0 0 10px;cursor:text}
+.onb-campo:focus-within{border-color:var(--ac)}
+.onb-campo>span:first-child{display:block;font-size:12px;color:var(--muted)}
+.onb-campo input{width:100%;border:0;background:transparent;font:inherit;font-size:17px;color:var(--fg);padding:2px 0;outline:0}
+.onb-valor{display:flex;align-items:baseline;gap:6px}
+.onb-valor i{font-style:normal;font-size:22px;font-weight:600}
+.onb-saldo input{font-size:28px;font-weight:600;letter-spacing:-.5px}
+.onb-erro{color:var(--neg)!important;font-size:14px;min-height:18px;margin:4px 0 12px!important;text-align:left}
+body.sem-dados #topo{display:none}
 .tv-amount-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tv-amount-row .tv-amount{min-width:0;font-size:clamp(24px,7.8vw,42px);white-space:nowrap}
 #tv-seg-slot{flex:0 0 auto}
@@ -701,12 +722,25 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
   <section class="card onboard" id="onboard" hidden>
     <div id="onboard-local">
-      <h2>Bem-vindo ao Saldo</h2>
-      <p>Regista aqui as tuas contas, despesas e receitas. Tudo fica guardado só neste iPhone, e podes guardar cópias no iCloud Drive quando quiseres.</p>
-      <div class="row">
-        <button type="button" class="btn" id="onboard-conta">Criar a primeira conta</button>
-        <button type="button" class="btn sec" id="onboard-restaurar">Restaurar uma cópia</button>
+      <div class="onb-passo" id="onb-1">
+        <h2>Bem-vindo ao Saldo</h2>
+        <ol class="onb-lista">
+          <li class="on"><span class="onb-n">1</span><span><b>Cria uma conta</b><small>Com o saldo que vês no banco</small></span></li>
+          <li><span class="onb-n">2</span><span><b>Regista o que gastas</b><small>Toca no + sempre que pagares</small></span></li>
+          <li><span class="onb-n">3</span><span><b>Guarda uma cópia</b><small>No iCloud Drive, de vez em quando</small></span></li>
+        </ol>
+        <button type="button" class="btn onb-bt" id="onb-comecar">Começar</button>
+        <button type="button" class="link onb-sec" id="onboard-restaurar">Restaurar uma cópia</button>
       </div>
+      <form class="onb-passo" id="onb-2" hidden novalidate>
+        <button type="button" class="link onb-voltar" id="onb-voltar">‹ Voltar</button>
+        <h2>Quanto tens hoje na tua conta principal?</h2>
+        <label class="onb-campo"><span>Conta</span><input id="onb-nome" type="text" autocomplete="off" placeholder="Conta à ordem" enterkeyhint="next"></label>
+        <label class="onb-campo onb-saldo"><span>Saldo</span><span class="onb-valor"><input id="onb-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" enterkeyhint="done"><i>€</i></span></label>
+        <p class="onb-erro" id="onb-erro" role="alert"></p>
+        <button type="submit" class="btn onb-bt">Continuar</button>
+        <button type="button" class="link onb-sec" id="onb-copia">Já tenho uma cópia</button>
+      </form>
     </div>
     <div id="onboard-dbx" hidden>
       <h2>Liga o teu Dropbox</h2>
@@ -1157,6 +1191,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800235"></script>
+<script src="app.js?v=1796800384"></script>
 </body>
 </html>
