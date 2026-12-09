@@ -631,6 +631,18 @@ body:not(.tab-contas) :is(.head-actions,#lede,.src-row,#pg){display:none}
 .dash-ant{display:inline-block;width:16px;height:0;border-top:2px dashed var(--muted);vertical-align:middle;margin-right:6px}
 .cfg-passos{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.45}
 .cfg-passos li{margin:3px 0}
+.aviso-copia{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.aviso-copia .ac-t{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}
+.aviso-copia .ac-t small{color:var(--muted);font-size:13px}
+.aviso-copia .ac-b{display:flex;align-items:center;gap:12px}
+.dd-acoes{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
+#dd-passar{margin:14px 0 6px}
+.dd-volta{display:block;margin-top:12px}
+.onb-mais{font-size:14px;margin-top:14px!important}
+.onb-mais .link{font-size:inherit;padding:0}
+.fo-nova{display:flex!important;align-items:center;justify-content:center}
+.fo-nova>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--ac);border:2px dashed color-mix(in srgb,var(--ac) 50%,transparent);border-radius:18px}
+body.modo-local .so-dbx,body.modo-local #refresh,body:not(.modo-local) .so-local{display:none!important}
 .tv-amount-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tv-amount-row .tv-amount{min-width:0;font-size:clamp(24px,7.8vw,42px);white-space:nowrap}
 #tv-seg-slot{flex:0 0 auto}
@@ -690,11 +702,19 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
   </header>
 
   <section class="card onboard" id="onboard" hidden>
-    <h2>Liga o teu Dropbox</h2>
-    <p>O Saldo lê a exportação mais recente do MoneyStats numa pasta do teu Dropbox. Os dados ficam só neste dispositivo.</p>
-    <div class="row">
-      <button type="button" class="btn" id="onboard-settings">Configurar Dropbox</button>
-      <button type="button" class="btn sec" id="onboard-file">Abrir ficheiro</button>
+    <div id="onboard-local">
+      <h2>Bem-vindo ao Saldo</h2>
+      <p>Regista aqui as tuas contas, despesas e receitas. Tudo fica guardado só neste iPhone, e podes guardar cópias no iCloud Drive quando quiseres.</p>
+      <div class="row">
+        <button type="button" class="btn" id="onboard-conta">Criar a primeira conta</button>
+        <button type="button" class="btn sec" id="onboard-restaurar">Restaurar uma cópia</button>
+      </div>
+      <p class="onb-mais">Já usas o MoneyStats? Podes <button type="button" class="link" id="onboard-file">importar uma exportação</button> ou <button type="button" class="link" id="onboard-settings">ligar o Dropbox</button>.</p>
+    </div>
+    <div id="onboard-dbx" hidden>
+      <h2>Liga o teu Dropbox</h2>
+      <p>O Saldo lê a exportação mais recente do MoneyStats numa pasta do teu Dropbox.</p>
+      <div class="row"><button type="button" class="btn" id="onboard-settings2">Configurar Dropbox</button></div>
     </div>
   </section>
 
@@ -770,6 +790,11 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <div class="cats" id="cats"></div>
     </section>
 
+    <div class="card aviso-copia" id="aviso-copia" data-tab="contas inicio" data-fixo role="status" hidden>
+      <span class="aj-i" aria-hidden="true">☁︎</span>
+      <span class="ac-t"><b>Faz uma cópia dos teus dados</b><small id="aviso-copia-t"></small></span>
+      <span class="ac-b"><button type="button" class="btn" id="aviso-copia-ok">Guardar cópia</button><button type="button" class="link" id="aviso-copia-x">Amanhã</button></span>
+    </div>
     <div class="sec-wrap contas-top" id="contas" data-tab="contas">
       <h2 class="sec-title">Contas</h2>
       <div class="top-acoes"><button type="button" class="link" id="gerir-contas" aria-label="Gerir contas: esconder, ordenar e apagar">Gerir contas</button><span class="ch-acoes"><button type="button" class="link ed-toggle" data-painel="contas">Personalizar</button><button type="button" class="link" id="nova-conta">+ Nova conta</button></span></div>
@@ -814,10 +839,11 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <div class="card-head"><h2>Ajustes</h2></div>
       <h3 class="sh-sub">Geral</h3>
       <div class="aj-lista">
+        <button type="button" class="aj" id="aj-dados"><span class="aj-i">⛁</span><span><b>Os teus dados</b><small id="aj-dados-sub">Onde ficam, cópias e restaurar</small></span><span class="aj-s">›</span></button>
         <label class="aj"><span class="aj-i">!</span><span><b>Avisos de orçamento</b><small id="avisos-sub">Avisa quando uma soma chega a 80% e a 100% do limite</small></span><input type="checkbox" class="aj-sw" id="avisos"></label>
-        <button type="button" class="aj" id="abrir-backups"><span class="aj-i">⟲</span><span><b>Cópias de segurança</b><small>Uma cópia por dia no Dropbox. Repor uma anterior</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj so-dbx" id="abrir-backups"><span class="aj-i">⟲</span><span><b>Cópias de segurança</b><small>Uma cópia por dia no Dropbox. Repor uma anterior</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" id="aj-dropbox"><span class="aj-i">☁︎</span><span><b>Dropbox</b><small>Pasta, ligação e App key</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" data-clica="refresh"><span class="aj-i">↻</span><span><b>Atualizar dados</b><small>Ler já o ficheiro mais recente</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj so-dbx" data-clica="refresh"><span class="aj-i">↻</span><span><b>Atualizar dados</b><small>Ler já o ficheiro mais recente</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="abrir-tags"><span class="aj-i">#</span><span><b>Regras de hashtags</b><small>Que # juntar a cada comerciante</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" id="abrir-capas"><span class="aj-i">▣</span><span><b>Imagens e capas</b><small>Fotos para as contas e para os comerciantes</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="nova-lista"><span class="aj-i">★</span><span><b>Nova lista</b><small>Um filtro com nome para os movimentos</small></span><span class="aj-s">›</span></button>
@@ -931,10 +957,36 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
   </div>
 </div>
 
+<div class="sheet-wrap" id="sh-dados" hidden>
+  <div class="sheet glass mf" role="dialog" aria-modal="true" aria-label="Os teus dados">
+    <div class="mf-top"><button type="button" class="link" data-close>Fechar</button><b>Os teus dados</b><span></span></div>
+    <div class="mf-card">
+      <div class="mf-row"><span class="mf-lab">Onde estão</span><span class="mf-val" id="dd-onde">—</span></div>
+      <div class="mf-row"><span class="mf-lab">Movimentos</span><span class="mf-val" id="dd-mov">—</span></div>
+      <div class="mf-row"><span class="mf-lab">Última cópia</span><span class="mf-val" id="dd-copia">—</span></div>
+    </div>
+    <div class="dd-acoes">
+      <button type="button" class="btn" id="dd-guardar">Guardar cópia</button>
+      <button type="button" class="btn sec" id="dd-restaurar">Restaurar cópia</button>
+    </div>
+    <p class="hint">A cópia é um ficheiro com tudo: contas, movimentos, imagens, somas e metas. No menu que abre, escolhe <b>Guardar em Ficheiros</b> e depois <b>iCloud Drive</b>. Para recuperar, toca em Restaurar cópia e escolhe esse ficheiro.</p>
+    <div id="dd-local-only">
+      <h3 class="sh-sub">MoneyStats</h3>
+      <p class="hint">Se ainda usas o MoneyStats, podes juntar aqui uma exportação. Só entram os movimentos que ainda não tens.</p>
+      <button type="button" class="btn sec" id="dd-importar">Importar exportação</button>
+    </div>
+    <button type="button" class="btn" id="dd-passar" hidden>Passar tudo para este iPhone</button>
+    <button type="button" class="link dd-volta" id="dd-dropbox" hidden>Voltar a ler os dados do Dropbox</button>
+    <p class="msg" id="dd-msg" role="status"></p>
+    <input type="file" id="dd-ficheiro" accept=".json,application/json" hidden>
+    <input type="file" id="dd-export" accept=".txt,.csv,text/plain,text/csv" hidden>
+  </div>
+</div>
+
 <div class="sheet-wrap" id="sh-capas" hidden>
   <div class="sheet glass mf" role="dialog" aria-modal="true" aria-label="Capas das categorias">
     <div class="mf-top"><button type="button" class="link" data-close>Fechar</button><b>Capas</b><span></span></div>
-    <p class="hint">Escolhe uma foto da pasta <b>Photos</b> no Dropbox para cada conta e para cada comerciante.</p>
+    <p class="hint"><span class="so-dbx">Escolhe uma foto da pasta <b>Photos</b> no Dropbox para cada conta e para cada comerciante.</span><span class="so-local">Escolhe uma foto do iPhone para cada conta e para cada comerciante.</span></p>
     <h3 class="sh-sub">Contas</h3>
     <div class="mf-card plist" id="cp-contas"></div>
     <h3 class="sh-sub">Comerciantes</h3>
@@ -1108,6 +1160,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612090538"></script>
+<script src="app.js?v=1796797995"></script>
 </body>
 </html>

@@ -152,6 +152,8 @@
     if (!estado || p.get('state') !== estado) throw new Error('A resposta do Dropbox não corresponde a este pedido. Tenta ligar outra vez.');
     const j = await tokenRequest({ code: p.get('code'), grant_type: 'authorization_code', code_verifier: verifier, client_id: appKey(), redirect_uri: redirectUri() });
     store.set(CFG.tok, JSON.stringify({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in - 60) * 1000 }));
+    // quem liga o Dropbox sem dados neste iPhone passa a ler a exportação do MoneyStats
+    if (!temDados()) store.set(MODO_KEY, 'dropbox');
   }
 
   let renovando = null;
@@ -187,7 +189,11 @@
   }
 
   const argHeader = o => JSON.stringify(o).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-  const ligado = () => !!(appKey() && store.get(CFG.tok));
+  // Onde ficam os dados: 'local' = só neste iPhone (com cópias para o iCloud/Ficheiros); 'dropbox' = lidos do Dropbox
+  const MODO_KEY = 'saldo.modo';
+  const ligadoDbx = () => !!(appKey() && store.get(CFG.tok));
+  const modoLocal = () => { const m = store.get(MODO_KEY); return m ? m === 'local' : !(ligadoDbx() || store.get(CFG.cache)); };
+  const ligado = () => !modoLocal() && ligadoDbx();
 
   async function listFolder(path) {
     return dbx('https://api.dropboxapi.com/2/files/list_folder', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, recursive: false }) });
@@ -325,8 +331,12 @@
     return gravacao;
   }
   async function saveManuais(okMsg) {
-    store.set(MAN_KEY, JSON.stringify(M)); store.set(PEND_KEY, '1');
+    try { store.set(MAN_KEY, JSON.stringify(M)); }
+    catch (e) { toast('Não há espaço neste iPhone para guardar. Faz uma cópia em Ajustes → Os teus dados e tira imagens que não uses.', true); return; }
+    store.set(ALT_KEY, String(Date.now()));
     compose(); render();
+    if (modoLocal()) { if (okMsg !== null) toast(okMsg || 'Guardado'); avisoCopia(); return; }
+    store.set(PEND_KEY, '1');
     if (!ligado()) { if (okMsg !== null) toast('Guardado só neste dispositivo. Liga o Dropbox para sincronizar.'); return; }
     return enviaManuais(okMsg === null ? '' : okMsg || 'Guardado no Dropbox');
   }
@@ -390,8 +400,9 @@
   // ---------- Desenho ----------
   function render() {
     MEMO = {};
-    const has = S.rows.length > 0;
+    const has = S.rows.length > 0 || (modoLocal() && temDados());
     $('app').hidden = !has; $('onboard').hidden = has;
+    $('onboard-dbx').hidden = modoLocal(); $('onboard-local').hidden = !modoLocal();
     $('lede').hidden = !has; $('ano').hidden = !has; $('fab').hidden = !has; document.body.classList.toggle('sem-dados', !has);
     if (!has) return;
     const ms = meses(), r = resumo(ms);
@@ -401,6 +412,7 @@
     selA.value = S.ano;
 
     // Frase de resumo
+    $('lede').hidden = !r;
     if (r) {
       const parts = [(S.mes ? 'Em ' + mesLongo(S.mes) + ' ' : S.ano ? 'Em ' + S.ano + ' ' : 'Desde ' + mesLongo(ms[0].mes) + ' ') + 'entraram ', el('b', null, eur0(r.receitas)), ' e saíram ', el('b', null, eur0(r.despesas)), (S.conta ? ' na conta ' + S.conta : '') + '. '];
       if (r.liquido >= 0) parts.push('Sobraram ', el('b', null, eur0(r.liquido)), '.');
@@ -1392,7 +1404,7 @@
   function showSource(meta, warn) {
     const f = $('fonte');
     f.classList.toggle('warn', !!warn);
-    if (!meta) { f.textContent = warn || 'Sem dados'; return; }
+    if (!meta) { f.textContent = warn || (modoLocal() ? 'Neste iPhone' : 'Sem dados'); return; }
     const d = new Date(meta.modified);
     const hm = x => String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
     const quando = isNaN(d) ? '' : d.getDate() + ' ' + MES3[d.getMonth()] + ' ' + hm(d);
@@ -1451,6 +1463,7 @@
 
   $('aj-dropbox').onclick = () => openSheet();
   $('onboard-settings').onclick = () => openSheet();
+  $('onboard-settings2').onclick = () => openSheet();
   $('cfg-close').onclick = closeSheet;
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
@@ -1459,13 +1472,16 @@
     store.set(CFG.folder, $('cfg-folder').value.trim() || '/Saldo');
     try { await connect(); } catch (e) { $('cfg-msg').textContent = e.message; }
   };
-  $('cfg-logout').onclick = () => { store.del(CFG.tok); store.del(CFG.cache); store.del(MAN_KEY); M = migraNomes(normaliza(null)); S.base = []; S.rows = []; S.meta = null; showSource(null); render(); $('cfg-msg').textContent = 'Desligado. Os dados guardados neste dispositivo foram apagados.'; };
+  $('cfg-logout').onclick = () => { if (modoLocal()) { store.del(CFG.tok); $('cfg-msg').textContent = 'Dropbox desligado. Os teus dados continuam neste iPhone.'; desenhaDados(); return; } store.del(CFG.tok); store.del(CFG.cache); store.del(MAN_KEY); M = migraNomes(normaliza(null)); S.base = []; S.rows = []; S.meta = null; showSource(null); render(); $('cfg-msg').textContent = 'Desligado. Os dados guardados neste dispositivo foram apagados.'; };
   const pickFile = () => $('file').click();
   $('cfg-file').onclick = pickFile;
   $('onboard-file').onclick = pickFile;
   $('file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { useData({ text: await f.text(), name: f.name, modified: new Date(f.lastModified).toISOString(), origem: 'Ficheiro local' }, true); closeSheet(); }
+    try {
+      if (modoLocal()) { const n = importarMovimentos(parseExport(await f.text())); await saveManuais(null); toast(n ? n + ' movimentos importados' : 'Não havia movimentos novos'); closeSheet(); }
+      else { useData({ text: await f.text(), name: f.name, modified: new Date(f.lastModified).toISOString(), origem: 'Ficheiro local' }, true); closeSheet(); }
+    }
     catch (err) { openSheet(err.message); }
     e.target.value = '';
   };
@@ -1848,7 +1864,7 @@
     const ra = $('tv-reveal-all'), la = todos ? 'Esconder todos os saldos' : 'Mostrar todos os saldos';
     ra.setAttribute('aria-pressed', String(todos)); ra.setAttribute('aria-label', la); ra.title = la; ra.innerHTML = todos ? TV_EYE : TV_EYE_OFF;
     const hm = x => String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
-    $('tv-updated').textContent = S.checked ? 'Atualizado às ' + hm(S.checked) : S.meta ? 'Dados de ' + (new Date(S.meta.modified)).toLocaleDateString('pt-PT') : 'Sem dados';
+    $('tv-updated').textContent = S.checked ? 'Atualizado às ' + hm(S.checked) : S.meta ? 'Dados de ' + (new Date(S.meta.modified)).toLocaleDateString('pt-PT') : modoLocal() ? 'Guardado neste iPhone' : 'Sem dados';
     const escT = !TV.revelados.has('__total');
     $('tv-total').classList.toggle('is-hidden', escT);
     const hh = $('tv-total').querySelector('.tv-hero-head'); hh.replaceChild(tvBotaoOlho('__total', escT, 'total'), hh.querySelector('.tv-reveal'));
@@ -1948,7 +1964,12 @@
     if (n.length >= 4) { const c = [...capaIdx].filter(([k, v]) => v.startsWith('conta:') && k.startsWith(n)); if (c.length) return c[0][1]; }
     return null;
   }
-  const capaDe = cat => { const k = capaChave(cat); const p = k && M.capas[k]; return p && capaCache[p.toLowerCase()] || null; };
+  // Imagens guardadas neste iPhone: { id: { n: nome, d: dataURL } }. M.capas aponta para elas com 'local:<id>'
+  const IMG_KEY = 'saldo.imagens';
+  let IMGS = (() => { try { return JSON.parse(store.get(IMG_KEY) || 'null') || {}; } catch (e) { return {}; } })();
+  const guardaImgs = () => { try { store.set(IMG_KEY, JSON.stringify(IMGS)); return true; } catch (e) { toast('Não há espaço neste iPhone para mais imagens. Tira algumas que não uses.', true); return false; } };
+  const imgDe = p => { p = String(p || ''); if (p.startsWith('local:')) { const i = IMGS[p.slice(6)]; return i ? i.d : null; } return p ? capaCache[p.toLowerCase()] || null : null; };
+  const capaDe = cat => { const k = capaChave(cat); return k ? imgDe(M.capas[k]) : null; };
   // Põe a capa (se houver) dentro de um ícone; senão deixa a inicial colorida
   function aplicaCapa(elIco, cat) {
     const url = capaDe(cat); if (!url) return elIco;
@@ -1981,6 +2002,48 @@
     fotosLista = entradas.filter(e => e['.tag'] === 'file' && /\.(png|jpe?g|heic|webp|gif)$/i.test(e.name)).sort((a, b) => String(b.client_modified).localeCompare(String(a.client_modified)));
     return fotosLista;
   }
+  // ---------- Imagens neste iPhone (modo local) ----------
+  // reduz a foto escolhida para 160 px; PNG quando tem transparência (logótipos), JPEG nas outras
+  function reduzImagem(file) {
+    return new Promise((ok, falha) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const L = 160, k = Math.min(1, L / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+        let alfa = false; try { const d = g.getImageData(0, 0, w, h).data; for (let i = 3; i < d.length; i += 16) if (d[i] < 250) { alfa = true; break; } } catch (e) {}
+        URL.revokeObjectURL(url); ok(alfa ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .85));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); falha(new Error('Não consegui ler essa imagem.')); };
+      im.src = url;
+    });
+  }
+  function fotosLocais(cat, atual, volta, nomeC, grelha, busca) {
+    const escolhe = id => { M.capas = M.capas || {}; M.capas[cat] = 'local:' + id; fechar('sh-fotos'); volta(); saveManuais('Imagem de ' + nomeC + ' guardada'); };
+    const nova = el('button', 'fo-item'); nova.type = 'button'; nova.setAttribute('aria-label', 'Escolher uma foto nova');
+    const q = el('span', 'fo-q fo-nova'); q.append(el('span', null, '+')); nova.append(q, el('span', 'fo-nome', 'Escolher foto'));
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.hidden = true;
+    nova.onclick = () => inp.click();
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      try {
+        const d = await reduzImagem(f), id = 'i' + Date.now().toString(36);
+        IMGS[id] = { n: nomeC, d }; if (!guardaImgs()) { delete IMGS[id]; return; }
+        escolhe(id);
+      } catch (e) { $('fo-msg').textContent = e.message; }
+    };
+    const ids = Object.keys(IMGS).sort((a, b) => (atual === 'local:' + b) - (atual === 'local:' + a) || String(IMGS[a].n).localeCompare(String(IMGS[b].n), 'pt'));
+    const botoes = ids.map(id => {
+      const on = atual === 'local:' + id, nome = IMGS[id].n || 'Imagem';
+      const b = el('button', 'fo-item' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', nome); b.dataset.n = semAcento(nome);
+      b.append(fotoQuadro(IMGS[id].d), el('span', 'fo-nome', nome)); b.onclick = () => escolhe(id); return b;
+    });
+    const vazio = el('p', 'fo-vazio', 'Nenhuma imagem com esse nome.'); vazio.hidden = true;
+    grelha.replaceChildren(nova, inp, ...botoes, vazio);
+    $('fo-msg').textContent = ids.length ? '' : 'Escolhe uma foto do iPhone. Depois podes usá-la noutras contas ou comerciantes.';
+    busca.hidden = ids.length < 9;
+    busca.oninput = () => { const qq = semAcento(busca.value.trim()); let n = 0; for (const b of botoes) { const v = !qq || b.dataset.n.includes(qq); b.hidden = !v; if (v) n++; } vazio.hidden = n > 0; };
+  }
+
   // Lista de categorias para escolher capa
   function abrirCapas() {
     const cont = new Map(); for (const r of S.rows) if (r.tipo !== 'Transferência') cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
@@ -1988,7 +2051,7 @@
     const linhaConta = c => {
       const b = el('button', 'mf-row'), k = 'conta:' + c; b.type = 'button';
       const t = el('span', 'mf-ico', ico(c)); t.style.background = '#0A84FF'; t.style.color = '#fff'; t.style.fontWeight = '700'; aplicaCapa(t, k);
-      b.append(t, el('span', 'mf-lab', c), el('span', 'mf-val', M.capas && M.capas[k] ? 'Com imagem' : 'Sem imagem'), el('span', 'mf-chev', '›'));
+      b.append(t, el('span', 'mf-lab', c), el('span', 'mf-val', M.capas && M.capas[k] && imgDe(M.capas[k]) ? 'Com imagem' : 'Sem imagem'), el('span', 'mf-chev', '›'));
       b.onclick = () => abrirFotos(k, 'Imagem de ' + c); return b;
     };
     $('cp-contas').replaceChildren(...listaContas().map(linhaConta));
@@ -2010,13 +2073,14 @@
     const grelha = $('fo-grid'), busca = $('fo-busca'); grelha.replaceChildren(); busca.value = ''; busca.hidden = true;
     const atual = M.capas && M.capas[cat];
     // Cabeçalho: imagem atual + botão para tirar
-    const cab = $('fo-cab'), urlAtual = atual && (fotosThumbs[atual.toLowerCase()] || capaCache[atual.toLowerCase()]);
+    const cab = $('fo-cab'), urlAtual = atual && (imgDe(atual) || fotosThumbs[atual.toLowerCase()]);
     const qAtual = fotoQuadro(urlAtual);
-    const txt = el('span', 'fo-cab-txt'); txt.append(el('b', null, nomeC), el('span', null, atual ? nomeFoto(atual.split('/').pop()) : (eConta ? 'Sem imagem' : 'Sem capa')));
+    const txt = el('span', 'fo-cab-txt'); txt.append(el('b', null, nomeC), el('span', null, atual ? (atual.startsWith('local:') ? ((IMGS[atual.slice(6)] || {}).n || 'Imagem') : nomeFoto(atual.split('/').pop())) : (eConta ? 'Sem imagem' : 'Sem capa')));
     const partesCab = [qAtual, txt];
     if (atual) { const t = el('button', 'fo-tirar', 'Tirar'); t.type = 'button'; t.onclick = () => { if (M.capas) delete M.capas[cat]; fechar('sh-fotos'); volta(); saveManuais('Imagem removida'); }; partesCab.push(t); }
     cab.replaceChildren(...partesCab);
     abrir('sh-fotos');
+    if (modoLocal()) return fotosLocais(cat, atual, volta, nomeC, grelha, busca);
     if (!ligado()) { $('fo-msg').textContent = 'Liga o Dropbox em Ajustes para ver as fotos.'; return; }
     let fotos;
     try { fotos = await carregaFotos(); } catch (e) { $('fo-msg').textContent = /not_found/.test(e.summary || '') ? 'Não encontrei a pasta ' + fotosPasta() + '. Cria-a no Dropbox e põe lá as fotos.' : e.message; return; }
@@ -2225,17 +2289,147 @@
   $('g-ok').addEventListener('click', () => { M.grupos = gPend; fechar('sh-grupos'); saveManuais('Grupos guardados'); });
   $('g-reset').addEventListener('click', () => { if (!window.confirm('Voltar aos grupos originais?')) return; M.grupos = {}; fechar('sh-grupos'); saveManuais('Grupos repostos'); });
 
+  // ---------- Os teus dados: cópias para o iCloud/Ficheiros, restaurar, passar do Dropbox para o iPhone ----------
+  const ALT_KEY = 'saldo.alterado', COPIA_KEY = 'saldo.copia', ADIA_KEY = 'saldo.copia.adiada', DIAS_COPIA = 7;
+  const temDados = () => M.movimentos.length > 0 || M.contas.length > 0 || Object.keys(M.saldos).length > 0;
+  const diasDesde = t => Math.floor((Date.now() - (+t || 0)) / 864e5);
+  function fmtQuando(t) { if (!+t) return 'nunca'; const d = diasDesde(t); return d === 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias'; }
+  function pacoteCopia() {
+    return { app: 'Saldo', formato: 1, criada: new Date().toISOString(), dados: M, imagens: IMGS, perfil: PERFIL };
+  }
+  async function guardarCopia() {
+    const hj = hoje(), nome = 'Saldo-copia-' + hj + '.json';
+    const blob = new Blob([JSON.stringify(pacoteCopia())], { type: 'application/json' });
+    const ficheiro = new File([blob], nome, { type: 'application/json' });
+    let feito = false;
+    // no iPhone abre o menu de partilha: escolhe "Guardar em Ficheiros" → iCloud Drive
+    if (navigator.canShare && navigator.canShare({ files: [ficheiro] })) {
+      try { await navigator.share({ files: [ficheiro], title: nome }); feito = true; }
+      catch (e) { if (e && e.name === 'AbortError') return false; }
+    }
+    if (!feito) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); feito = true;
+    }
+    store.set(COPIA_KEY, String(Date.now())); store.del(ADIA_KEY);
+    toast('Cópia criada'); desenhaDados(); avisoCopia();
+    return true;
+  }
+  function aplicaCopia(j) {
+    if (!j || j.app !== 'Saldo' || !j.dados) throw new Error('Este ficheiro não é uma cópia do Saldo.');
+    M = migraNomes(normaliza(j.dados));
+    IMGS = j.imagens && typeof j.imagens === 'object' ? j.imagens : {};
+    if (j.perfil && typeof j.perfil === 'object') { PERFIL = j.perfil; store.set(PERFIL_KEY, JSON.stringify(PERFIL)); aplicaPerfil(); }
+    store.set(MAN_KEY, JSON.stringify(M)); guardaImgs();
+    store.set(MODO_KEY, 'local'); store.del(CFG.cache); S.base = []; S.meta = null;
+    store.set(COPIA_KEY, String(Date.now())); store.set(ALT_KEY, String(Date.now()));
+  }
+  async function restaurarCopia(file) {
+    let j; try { j = JSON.parse(await file.text()); } catch (e) { throw new Error('Não consegui ler esse ficheiro.'); }
+    if (j && j.app === 'Saldo' && j.dados) {
+      const n = (j.dados.movimentos || []).length;
+      if (temDados() && !window.confirm('Substituir os dados deste iPhone pela cópia de ' + String(j.criada || '').slice(0, 10) + ' (' + n + ' movimentos)?')) return;
+      aplicaCopia(j); compose(); render(); desenhaDados(); avisoCopia(); toast('Cópia restaurada: ' + n + ' movimentos');
+      return;
+    }
+    throw new Error('Este ficheiro não é uma cópia do Saldo.');
+  }
+  // Movimentos de uma exportação do MoneyStats passam a ser movimentos da app (sem repetir os que já lá estão)
+  function importarMovimentos(rows) {
+    const ja = new Set(M.movimentos.map(m => m.imp).filter(Boolean));
+    const vistos = new Map(), extra = M.tagsMov || {}, novos = [];
+    for (const r of rows) {
+      if (r.manual) continue;
+      const kb = [r.data, r.conta, r.montante, r.categoria].join('|'), n = (vistos.get(kb) || 0) + 1; vistos.set(kb, n);
+      const imp = kb + '#' + n; if (ja.has(imp)) continue;
+      const m = { id: novoId() + novos.length.toString(36), data: r.data, montante: r.montante, conta: r.conta, categoria: r.categoria, etiquetas: r.etiquetas || '', tipo: r.tipo, imp };
+      if (Array.isArray(extra[imp])) { extra['m:' + m.id + ':' + m.data + '#1'] = extra[imp]; delete extra[imp]; }
+      novos.push(m);
+    }
+    M.tagsMov = extra; M.movimentos = M.movimentos.concat(novos);
+    return novos.length;
+  }
+  async function passarParaIphone() {
+    if (!S.base || !S.base.length) { toast('Ainda não há dados do Dropbox para passar. Toca em Atualizar primeiro.', true); return; }
+    if (!window.confirm('Passar os ' + S.base.length + ' movimentos e as imagens para este iPhone? A partir daí registas tudo no Saldo e o Dropbox deixa de ser usado. O que está no Dropbox fica lá, sem alterações.')) return;
+    $('dd-msg').textContent = 'A preparar as imagens…';
+    // imagens: as miniaturas do Dropbox passam a ficar guardadas neste iPhone
+    const caminhos = [...new Set(Object.values(M.capas || {}).filter(p => p && !String(p).startsWith('local:')))];
+    const falta = caminhos.filter(p => !capaCache[p.toLowerCase()]);
+    if (falta.length && ligado()) { try { Object.assign(capaCache, await miniaturas(falta)); } catch (e) {} }
+    const idDe = new Map();
+    for (const p of caminhos) {
+      const d = capaCache[p.toLowerCase()]; if (!d) continue;
+      const id = 'd' + (idDe.size + 1).toString(36) + Date.now().toString(36).slice(-4);
+      idDe.set(p, id); IMGS[id] = { n: nomeFoto(p.split('/').pop()), d };
+    }
+    for (const [k, p] of Object.entries(M.capas || {})) if (idDe.has(p)) M.capas[k] = 'local:' + idDe.get(p);
+    // os nomes das imagens passam a ser os da conta/comerciante onde estão a ser usadas
+    for (const [k, p] of Object.entries(M.capas || {})) { const id = String(p).replace(/^local:/, ''); if (IMGS[id] && /^man_|^\d/.test(IMGS[id].n)) IMGS[id].n = k.replace(/^conta:/, ''); }
+    const n = importarMovimentos(S.base);
+    try { store.del(CFG.cache); store.del(CAPA_KEY); } catch (e) {}
+    if (!guardaImgs()) { $('dd-msg').textContent = 'Não houve espaço para as imagens; os movimentos passaram na mesma.'; IMGS = {}; }
+    store.set(MODO_KEY, 'local');
+    S.base = []; S.meta = null;
+    try { store.set(MAN_KEY, JSON.stringify(M)); } catch (e) { toast('Não há espaço neste iPhone para guardar os movimentos.', true); store.set(MODO_KEY, 'dropbox'); return; }
+    store.set(ALT_KEY, String(Date.now())); store.del(COPIA_KEY);
+    compose(); render(); desenhaDados(); avisoCopia();
+    $('dd-msg').textContent = n + ' movimentos e ' + idDe.size + ' imagens passaram para este iPhone. Faz já a primeira cópia.';
+  }
+  function desenhaDados() {
+    const local = modoLocal();
+    $('dd-onde').textContent = local ? 'Neste iPhone' : 'No Dropbox';
+    $('dd-copia').textContent = fmtQuando(store.get(COPIA_KEY));
+    $('dd-mov').textContent = S.rows.length + ' movimentos';
+    $('dd-passar').hidden = local || !S.base || !S.base.length;
+    $('dd-dropbox').hidden = !local || !ligadoDbx();
+    $('dd-local-only').hidden = !local;
+    const sub = $('aj-dados-sub'); if (sub) sub.textContent = local ? 'Neste iPhone · última cópia ' + fmtQuando(store.get(COPIA_KEY)) : 'No Dropbox';
+    document.body.classList.toggle('modo-local', local);
+    if (local && !S.meta) showSource(null);
+  }
+  function abrirDados() { $('dd-msg').textContent = ''; desenhaDados(); abrir('sh-dados'); }
+  // aviso para fazer cópia: só no modo local, com dados alterados e sem cópia há 7 dias (ou adiado até amanhã)
+  function avisoCopia() {
+    const av = $('aviso-copia'); if (!av) return;
+    const c = +store.get(COPIA_KEY) || 0, alt = +store.get(ALT_KEY) || 0, adia = +store.get(ADIA_KEY) || 0;
+    const mostra = modoLocal() && temDados() && alt > c && (!c || diasDesde(c) >= DIAS_COPIA) && Date.now() > adia;
+    av.hidden = !mostra;
+    if (mostra) $('aviso-copia-t').textContent = c ? 'A tua última cópia foi ' + fmtQuando(c) + '. Guarda uma nova no iCloud Drive.' : 'Ainda não tens nenhuma cópia dos teus dados. Guarda uma no iCloud Drive.';
+  }
+  $('aj-dados').addEventListener('click', abrirDados);
+  $('dd-guardar').addEventListener('click', () => guardarCopia().catch(e => toast(e.message, true)));
+  $('dd-restaurar').addEventListener('click', () => $('dd-ficheiro').click());
+  $('dd-ficheiro').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { await restaurarCopia(f); } catch (err) { $('dd-msg').textContent = err.message; }
+  });
+  $('dd-passar').addEventListener('click', () => passarParaIphone().catch(e => { $('dd-msg').textContent = e.message; }));
+  $('dd-dropbox').addEventListener('click', () => { if (!window.confirm('Voltar a ler os dados do Dropbox (exportação do MoneyStats)? Os dados deste iPhone ficam guardados, mas deixam de aparecer.')) return; store.set(MODO_KEY, 'dropbox'); fechar('sh-dados'); location.reload(); });
+  $('dd-importar').addEventListener('click', () => $('dd-export').click());
+  $('dd-export').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { const n = importarMovimentos(parseExport(await f.text())); await saveManuais(null); $('dd-msg').textContent = n ? n + ' movimentos novos importados.' : 'Não havia movimentos novos nesse ficheiro.'; desenhaDados(); }
+    catch (err) { $('dd-msg').textContent = err.message; }
+  });
+  $('aviso-copia-ok').addEventListener('click', () => guardarCopia().catch(e => toast(e.message, true)));
+  $('aviso-copia-x').addEventListener('click', () => { store.set(ADIA_KEY, String(Date.now() + 864e5)); avisoCopia(); });
+  $('onboard-conta').addEventListener('click', () => $('nova-conta').click());
+  $('onboard-restaurar').addEventListener('click', () => $('dd-ficheiro').click());
+
   // ---------- Arranque ----------
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
   (async function start() {
     try { await finishLogin(); } catch (e) { openSheet(e.message); }
-    const c = JSON.parse(store.get(CFG.cache) || 'null');
+    const c = modoLocal() ? null : JSON.parse(store.get(CFG.cache) || 'null');
     if (c && c.text) { try { useData(c, false); } catch (e) { store.del(CFG.cache); } }
-    else if (M.movimentos.length) { compose(); }
-    render();
+    else if (M.movimentos.length || temDados()) { compose(); }
+    render(); desenhaDados(); avisoCopia();
     // o ecrã do saldo é a página principal: abre sempre primeiro
-    if (S.rows.length) abrirTotal();
-    if (appKey() && store.get(CFG.tok)) refresh(true);
+    if (S.rows.length || (modoLocal() && temDados())) abrirTotal();
+    if (ligado()) refresh(true);
+    // pede ao iPhone para não apagar os dados desta app quando falta espaço
+    if (modoLocal() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   })();
 })();
