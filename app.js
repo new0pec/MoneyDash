@@ -1462,7 +1462,7 @@
   const closeSheet = () => { $('sheet').hidden = true; };
 
   $('aj-dropbox').onclick = () => openSheet();
-  $('onboard-settings').onclick = () => openSheet();
+  if ($('onboard-settings')) $('onboard-settings').onclick = () => openSheet();
   $('onboard-settings2').onclick = () => openSheet();
   $('cfg-close').onclick = closeSheet;
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
@@ -1475,7 +1475,7 @@
   $('cfg-logout').onclick = () => { if (modoLocal()) { store.del(CFG.tok); $('cfg-msg').textContent = 'Dropbox desligado. Os teus dados continuam neste iPhone.'; desenhaDados(); return; } store.del(CFG.tok); store.del(CFG.cache); store.del(MAN_KEY); M = migraNomes(normaliza(null)); S.base = []; S.rows = []; S.meta = null; showSource(null); render(); $('cfg-msg').textContent = 'Desligado. Os dados guardados neste dispositivo foram apagados.'; };
   const pickFile = () => $('file').click();
   $('cfg-file').onclick = pickFile;
-  $('onboard-file').onclick = pickFile;
+  if ($('onboard-file')) $('onboard-file').onclick = pickFile;
   $('file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
