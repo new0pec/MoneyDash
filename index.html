@@ -629,6 +629,8 @@ body:not(.tab-contas) :is(.head-actions,#lede,.src-row,#pg){display:none}
 .ml-tot{margin:-4px 0 8px}
 .tv-linha{display:grid;gap:6px}
 .dash-ant{display:inline-block;width:16px;height:0;border-top:2px dashed var(--muted);vertical-align:middle;margin-right:6px}
+.cfg-passos{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.45}
+.cfg-passos li{margin:3px 0}
 .tv-amount-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tv-amount-row .tv-amount{min-width:0;font-size:clamp(24px,7.8vw,42px);white-space:nowrap}
 #tv-seg-slot{flex:0 0 auto}
@@ -817,7 +819,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
         <button type="button" class="aj" id="aj-dropbox"><span class="aj-i">☁︎</span><span><b>Dropbox</b><small>Pasta, ligação e App key</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="refresh"><span class="aj-i">↻</span><span><b>Atualizar dados</b><small>Ler já o ficheiro mais recente</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="abrir-tags"><span class="aj-i">#</span><span><b>Regras de hashtags</b><small>Que # juntar a cada comerciante</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" id="abrir-capas"><span class="aj-i">▣</span><span><b>Imagens e capas</b><small>Fotos para as contas e para Continente, MbWay, EDP…</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" id="abrir-capas"><span class="aj-i">▣</span><span><b>Imagens e capas</b><small>Fotos para as contas e para os comerciantes</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="nova-lista"><span class="aj-i">★</span><span><b>Nova lista</b><small>Um filtro com nome para os movimentos</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="nova-conta"><span class="aj-i">+</span><span><b>Nova conta</b><small>Acrescentar uma conta manual</small></span><span class="aj-s">›</span></button>
       </div>
@@ -825,7 +827,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
     <details class="foot" id="notas" data-tab="ajustes">
       <summary>Como são calculados os números</summary>
-      <p>Receitas e despesas excluem as transferências entre as tuas próprias contas (categorias Revolut, Conta Main, C.C.ActivoBank, C.C.WiZink, Trade Republic e Transferência) e os acertos de saldo (Ajuste, Saldo Positivo, Saldo Negativo). As prestações de crédito e as comissões bancárias contam como despesas.</p>
+      <p>Receitas e despesas excluem as transferências entre as tuas próprias contas (categorias com o nome de uma das tuas contas, Transferência e as que indicares no perfil.json) e os acertos de saldo (Ajuste, Saldo Positivo, Saldo Negativo). As prestações de crédito e as comissões bancárias contam como despesas.</p>
       <p>Cada categoria pertence a um grupo: Alimentação, Casa e contas, Transportes e viagens, Tecnologia, Subscrições, Compras, Saúde, Família, Créditos e impostos, Educação, Investimentos e Pessoas (MbWay). Uma categoria que ainda não esteja num grupo aparece em Outros. Os emojis dos nomes são removidos.</p>
       <p>O saldo de cada conta é a soma de todos os movimentos do ficheiro, incluindo transferências e acertos, e pode diferir do saldo real no banco.</p>
     </details>
@@ -835,11 +837,17 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 <div class="sheet-wrap" id="sheet" hidden>
   <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <h2 id="sheet-title">Definições</h2>
-    <p>Para ler o Dropbox, cria uma app tua (gratuita) e cole aqui a <b>App key</b>. Vê os passos no README do projeto.</p>
+    <p>Os teus dados ficam só no teu Dropbox. Para a app os ler:</p>
+    <ol class="cfg-passos">
+      <li>Em dropbox.com/developers/apps cria uma app (<i>Scoped access</i>, <i>Full Dropbox</i>).</li>
+      <li>Em <i>Permissions</i> ativa <i>files.metadata.read</i>, <i>files.content.read</i> e <i>files.content.write</i>.</li>
+      <li>Em <i>Settings</i> → <i>Redirect URIs</i> junta o endereço de baixo.</li>
+      <li>Copia a <b>App key</b> para aqui e escolhe a pasta onde o MoneyStats exporta.</li>
+    </ol>
     <label for="cfg-key">App key do Dropbox</label>
     <input type="text" id="cfg-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="abc123xyz456">
     <label for="cfg-folder">Pasta</label>
-    <input type="text" id="cfg-folder" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="/MyNewClaudee">
+    <input type="text" id="cfg-folder" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="/Saldo">
     <p>Endereço de redirecionamento a registar na app: <code id="cfg-redirect"></code></p>
     <div class="row">
       <button type="button" class="btn" id="cfg-connect">Guardar e ligar</button>
@@ -917,7 +925,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <label class="mf-row"><span class="mf-lab">Saldo real</span><input class="mf-in mf-num" id="a-valor" inputmode="decimal" autocomplete="off" placeholder="0,00"><span class="mf-eur">€</span></label>
       <label class="mf-row"><span class="mf-lab">Limite</span><input class="mf-in mf-num" id="a-limite" inputmode="decimal" autocomplete="off" placeholder="0,00"><span class="mf-eur">€</span></label>
     </div>
-    <p class="hint a-nota"><b>Saldo real:</b> o valor que aparece agora na app do banco (pode ser negativo).<br><b>Limite:</b> Conta Ordenado ou descoberto. Deixa vazio se não tiveres.</p>
+    <p class="hint a-nota"><b>Saldo real:</b> o valor que aparece agora na app do banco (pode ser negativo).<br><b>Limite:</b> descoberto autorizado da conta. Deixa vazio se não tiveres.</p>
     <p class="msg" id="a-msg" role="alert"></p>
     <button type="button" class="mf-del" id="a-remover" hidden>Voltar ao saldo calculado</button>
   </div>
@@ -1100,6 +1108,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=202612061253"></script>
+<script src="app.js?v=202612090538"></script>
 </body>
 </html>

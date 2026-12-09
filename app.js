@@ -25,8 +25,20 @@
   const gcol = g => GCOL[g] || '#98989D';
 
   // ---------- Leitura da exportação MoneyStats ----------
-  const INTERNAL = new Set(['.Revolut','.Conta Main','.C.C.ActivoBank','.C.C.WiZink','.Trade Republic','Transferência','Ajuste','Saldo Positivo','Saldo Negativo','Dinheiro(Notas)']);
-  // Categorias com o nome de uma conta (".ActivoBank C.C.", "WiZink C.C.", ".Revolut"…) são dinheiro a passar entre contas tuas,
+  // Definições pessoais (perfil.json na pasta do Dropbox de cada pessoa): o código não traz nada de ninguém
+  const PERFIL_KEY = 'saldo.perfil';
+  let PERFIL = (() => { try { return JSON.parse(store.get(PERFIL_KEY) || 'null') || {}; } catch (e) { return {}; } })();
+  const reLista = l => (Array.isArray(l) ? l : []).map(x => { try { return new RegExp(x, 'i'); } catch (e) { return null; } }).filter(Boolean);
+  let INTERNAL, C2G, NOMES_CONTA, ORDEM_CONTAS;
+  function aplicaPerfil() {
+    INTERNAL = new Set(['Transferência', 'Transferências', 'Ajuste', 'Saldo Positivo', 'Saldo Negativo'].concat(Array.isArray(PERFIL.transferencias) ? PERFIL.transferencias : []));
+    C2G = new Map();
+    for (const [g, cs] of Object.entries(GRUPOS)) for (const c of cs) C2G.set(c.toLowerCase(), g);
+    for (const [c, g] of Object.entries(PERFIL.grupos || {})) if (g) C2G.set(String(c).toLowerCase(), g);
+    NOMES_CONTA = (Array.isArray(PERFIL.nomesConta) ? PERFIL.nomesConta : []).map(([re, n]) => { try { return [new RegExp(re, 'i'), n]; } catch (e) { return null; } }).filter(Boolean);
+    ORDEM_CONTAS = reLista(PERFIL.ordemContas);
+  }
+  // Categorias com o nome de uma das tuas contas (por exemplo ".Banco X" ou "Cartão Y") são dinheiro a passar entre contas tuas,
   // mesmo quando mudas o nome da categoria no MoneyStats. As comissões, juros e imposto do selo lá dentro contam como despesa.
   const palavras = t => new Set(String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
   const CUSTO_BANCO = /imposto (do )?selo|comiss|juros/i;
@@ -34,34 +46,33 @@
     if (INTERNAL.has(cat)) return true;
     const t = palavras(cat); if (!t.size) return false;
     return contas.some(c => { const ct = palavras(c); if (t.size === ct.size && [...t].every(w => ct.has(w))) return true;
-      // ".Revolut" quando as contas são "Revolut A." e "Revolut D."
+      // ".Banco" quando as contas são "Banco A." e "Banco B."
       return t.size === 1 && [...t][0].length >= 4 && ct.has([...t][0]); });
   }
+  // Grupos de base só com marcas conhecidas; os comerciantes de cada pessoa vêm do perfil.json dela ou de Ajustes → Grupos
   const GRUPOS = {
-    'Alimentação': ['Continente','Pingo Doce','Indian Market','Talho Silau','Mercadona','Lidl','MiniPreço','Auchan','Uber Eats','BurgerKing','Refeições','Han Table','Taco Bell','Vending Machine D.','Maq. Edf. 31','BB Grill','Casa do Arco','O Tarro','Glovo','1st Coffe','GoTo','Alentejo'],
-    'Casa e contas': ['Casa','EDP','Águas de Santarém','SMAS','TV+Net','Digi','iPhone A.','iPhone D.','Lavandaria','Leroy Merlin','Ikea','Action Store','Homa'],
-    'Transportes e viagens': ['Bolt','Uber','Táxi','Combustível','ViaVerde','Portagens','Comboio','Rede Expresso','Hotel Rossio'],
-    'Tecnologia': ['PC Componentes','Nvidia','Parallels','Nintendo'],
-    'Subscrições': ['Apple','Disney Plus','Google Play'],
-    'Compras': ['Amazon','ASOS','Lefties','Shein','H&M','Tezenis','Kiko','Fnac','AliExpress','Temu','CTT','Afro','Unhas'],
-    'Saúde': ['Farmacia','Médis','Bulk'],
-    'Família': ['Filhos','Tlf Papa','P/Armando'],
-    'Créditos e impostos': ['Crédito Cofidis','Crédito Mota','Conta Ordenado','Estado','Advogada'],
-    'Educação': ['UAB'],
+    'Alimentação': ['Continente','Pingo Doce','Mercadona','Lidl','MiniPreço','Auchan','Intermarché','Aldi','Uber Eats','Glovo','Bolt Food','BurgerKing','Burger King','McDonalds','KFC','Taco Bell','Telepizza','Pizza Hut','Starbucks'],
+    'Casa e contas': ['EDP','Galp Energia','Endesa','Iberdrola','MEO','NOS','Vodafone','Digi','Leroy Merlin','Ikea','Worten'],
+    'Transportes e viagens': ['Bolt','Uber','Táxi','Combustível','Galp','Repsol','BP','Cepsa','ViaVerde','Via Verde','Portagens','Comboio','CP','Carris','Metro','Rede Expresso','FlixBus','Ryanair','TAP','easyJet'],
+    'Tecnologia': ['PC Componentes','Nvidia','Parallels','Nintendo','PlayStation','Steam'],
+    'Subscrições': ['Apple','Disney Plus','Netflix','Spotify','Google Play','HBO Max','Prime Video'],
+    'Compras': ['Amazon','ASOS','Lefties','Zara','Primark','Shein','H&M','Tezenis','Kiko','Fnac','AliExpress','Temu','CTT','Decathlon'],
+    'Saúde': ['Farmácia','Farmacia','Médis','Multicare'],
+    'Família': ['Filhos'],
+    'Créditos e impostos': ['Estado','Finanças','Segurança Social'],
+    'Educação': [],
     'Investimentos': ['Crypto','Trade Republic'],
-    'Pessoas (MbWay)': ['MbWay','Transferência'],
-    'Rendimentos': ['Salário','Salário D.','Sub.Alimentação'],
-    'Dinheiro': ['Dinheiro(Notas)']
+    'Pessoas (MbWay)': ['MbWay','MB Way','Transferência'],
+    'Rendimentos': ['Salário','Ordenado','Sub.Alimentação','Subsídio de Alimentação'],
+    'Dinheiro': ['Levantamento']
   };
-  const C2G = new Map();
-  for (const [g, cs] of Object.entries(GRUPOS)) for (const c of cs) C2G.set(c.toLowerCase(), g);
+  aplicaPerfil();
   const limpa = s => String(s || '')
     .replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}‍︎️⃣₿]/gu, '')
     .replace(/\s+,/g, ',').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ')
     .replace(/^[\s.,]+|[\s,]+$/g, '');
 
-  // Nomes das contas no dashboard (o MoneyStats continua com os seus)
-  const NOMES_CONTA = [[/^c\.?\s*c\.?\s*activobank$/i, 'ActivoBank C.C.'], [/^c\.?\s*c\.?\s*wizink$/i, 'WiZink C.C.'], [/^activobank$/i, 'ActivoBank'], [/^dinheiro$/i, 'Dinheiro'], [/^cart[aã]o\s+alimenta[cç][aã]o$/i, 'Cartão Alimentação']];
+  // Nomes das contas: o perfil.json pode trocar o nome que vem do MoneyStats por outro
   const nomeConta = c => { c = String(c || '').trim(); for (const [re, n] of NOMES_CONTA) if (re.test(c)) return n; return c; };
 
   function parseCSV(t) {
@@ -106,8 +117,9 @@
   const CFG = { key: 'saldo.appKey', folder: 'saldo.folder', tok: 'saldo.tokens', ver: 'saldo.pkce', cache: 'saldo.cache' };
   const redirectUri = () => location.origin + location.pathname;
   const appKey = () => (store.get(CFG.key) || '').trim();
-  if ((store.get(CFG.folder) || '').trim().toLowerCase() === '/claudee') store.set(CFG.folder, '/MyNewClaudee');
-  const folder = () => { let f = (store.get(CFG.folder) || '/MyNewClaudee').trim(); if (!f.startsWith('/')) f = '/' + f; return f.replace(/\/+$/, ''); };
+  // quem já usava a app antes de a pasta por omissão mudar para /Saldo continua na pasta antiga
+  if (!store.get(CFG.folder) && store.get(CFG.cache)) store.set(CFG.folder, '/MyNewClaudee');
+  const folder = () => { let f = (store.get(CFG.folder) || '/Saldo').trim(); if (!f.startsWith('/')) f = '/' + f; return f.replace(/\/+$/, ''); };
   const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
   async function connect() {
@@ -275,6 +287,18 @@
   }
   const PEND_KEY = 'saldo.manuais.pendente';
   let gravacao = Promise.resolve();
+  // perfil.json: grupos dos teus comerciantes, transferências e nomes das contas. A app só lê, nunca escreve
+  async function loadPerfil() {
+    if (!ligado()) return false;
+    let novo = {};
+    try {
+      const r = await dbx('https://content.dropboxapi.com/2/files/download', { headers: { 'Dropbox-API-Arg': argHeader({ path: folder() + '/perfil.json' }) } });
+      const j = JSON.parse(await r.text()); if (j && typeof j === 'object') novo = j;
+    } catch (e) { if (!/not_found/.test(e.summary || '')) return false; }
+    const mudou = JSON.stringify(novo) !== JSON.stringify(PERFIL);
+    if (mudou) { PERFIL = novo; try { store.set(PERFIL_KEY, JSON.stringify(PERFIL)); } catch (e) {} aplicaPerfil(); }
+    return mudou;
+  }
   async function loadManuais() {
     if (!ligado()) return false;
     // há alterações locais por enviar: envia-as primeiro em vez de as substituir pelas do Dropbox
@@ -344,19 +368,16 @@
     return out.map(x => ({ ...x, quota: tot ? Math.round(x.total / tot * 100) : 0 }));
   }
 
-  // Limite de descoberto (Conta Ordenado do ActivoBank: 500 €)
-  const LIMITE_PADRAO = { 'ActivoBank': 500 };
   function contas() {
     const m = d3.rollup(S.rows, v => d3.sum(v, r => r.montante), r => r.conta);
     for (const c of M.contas.concat(Object.keys(M.saldos))) if (!m.has(c)) m.set(c, 0);
-    const ORDEM = [/^activobank$/i, /^revolut/i, /^c\.?\s*c\.?\s*activobank|activobank\s*c\.?\s*c/i, /wizink/i, /^dinheiro/i, /alimenta/i];
-    const pos = c => { const i = ORDEM.findIndex(re => re.test(c)); return i < 0 ? 99 : i; };
+    const pos = c => { const i = ORDEM_CONTAS.findIndex(re => re.test(c)); return i < 0 ? 99 : i; };
     const ocultas = new Set(M.contasOcultas || []), ord = M.ordemContas || [];
     const posU = c => { const i = ord.indexOf(c); return i < 0 ? 1000 + pos(c) : i; };
     return [...m].map(([conta, calc]) => {
       const a = M.saldos[conta];
       const saldo = a ? calc + (+a.real - +a.calc) : calc;
-      const lim = M.limites && M.limites[conta] != null ? +M.limites[conta] : (LIMITE_PADRAO[conta] || 0);
+      const lim = M.limites && M.limites[conta] != null ? +M.limites[conta] : 0;
       return { conta, calc, saldo, acerto: a || null, limite: lim, disponivel: saldo + lim, usado: lim > 0 ? Math.min(lim, Math.max(0, -saldo)) : 0, oculta: ocultas.has(conta) };
     }).sort((a, b) => posU(a.conta) - posU(b.conta) || a.conta.localeCompare(b.conta, 'pt'));
   }
@@ -556,7 +577,7 @@
       const ed = el('button', 'link', 'Editar'); ed.type = 'button'; ed.onclick = () => abrirSoma(sm); top.append(ed);
       const ver = el('button', 'link', 'Ver movimentos'); ver.type = 'button'; ver.onclick = () => { set({ multi: sm.tags.slice(), tag: '', lista: '' }); irPara('movimentos'); };
       const tags = el('div', 'sc-tags'); tags.append(...sm.tags.map(t => el('span', 'sc-tag', '#' + t)));
-      // hashtags de receitas (ex.: #Ordenado) mostram o que entrou, a verde
+      // hashtags de receitas (ex.: #Salário) mostram o que entrou, a verde
       const ehRec = r.rec > 0 && r.rec >= r.total;
       const v = el('div', 'sc-v' + (ehRec ? ' pos' : ''), ehRec ? '+' + eur(r.rec) : eur(r.total));
       const sub = ehRec ? r.nRec + ' movimentos · ' + (totRec ? Math.round(r.rec / totRec * 100) : 0) + '% das receitas'
@@ -722,7 +743,7 @@
     $('total-contas').style.color = total < 0 ? 'var(--hero-neg,var(--neg))' : '';
     const comLim = cs.filter(r => r.limite > 0);
     $('total-limite').hidden = !comLim.length;
-    if (comLim.length) $('total-limite').textContent = comLim.map(r => r.conta + ': ainda podes usar ' + eur(Math.max(0, r.disponivel)) + (r.usado > 0 ? ' (já usaste ' + eur(r.usado) + ' dos ' + eur(r.limite) + ' da Conta Ordenado)' : ' (Conta Ordenado por usar)')).join(' · ');
+    if (comLim.length) $('total-limite').textContent = comLim.map(r => r.conta + ': ainda podes usar ' + eur(Math.max(0, r.disponivel)) + (r.usado > 0 ? ' (já usaste ' + eur(r.usado) + ' dos ' + eur(r.limite) + ' do descoberto)' : ' (descoberto por usar)')).join(' · ');
     $('total-nota').textContent = acertadas === cs.length ? 'Todas as contas acertadas com o saldo real' : acertadas ? acertadas + ' de ' + cs.length + ' contas acertadas com o saldo real' : 'Saldos calculados: toca no lápis de cada conta para pôr o saldo real';
     const tile = (r, i) => {
       const t = el('div', 'tile' + (S.conta === r.conta ? ' on' : ''));
@@ -734,11 +755,11 @@
       if (r.limite > 0) {
         const v = el('div', 'tile-val', eur(r.disponivel)); if (r.disponivel < 0) v.style.color = 'var(--neg)';
         const fr = r.usado / r.limite, cor = fr >= 0.85 ? 'var(--neg)' : fr >= 0.5 ? '#FF9F0A' : 'var(--pos)';
-        const barra = el('div', 'lim-bar'); barra.setAttribute('role', 'img'); barra.setAttribute('aria-label', 'Usado ' + eur(r.usado) + ' de ' + eur(r.limite) + ' da Conta Ordenado');
+        const barra = el('div', 'lim-bar'); barra.setAttribute('role', 'img'); barra.setAttribute('aria-label', 'Usado ' + eur(r.usado) + ' de ' + eur(r.limite) + ' do descoberto');
         const fill = el('i'); fill.style.width = Math.min(100, fr * 100) + '%'; fill.style.background = cor; barra.append(fill);
         const sv = el('div', 'tile-saldo'); sv.append('Saldo ', Object.assign(el('b', null, eur(r.saldo)), { style: r.saldo < 0 ? 'color:var(--neg)' : '' }));
         b.append(ic, el('div', 'tile-name', r.conta), el('div', 'tile-lab', 'Disponível'), v, sv, barra,
-          el('div', 'tile-lim', r.usado > 0 ? 'Usado ' + eur(r.usado) + ' de ' + eur(r.limite) + ' (Conta Ordenado)' : 'Conta Ordenado de ' + eur(r.limite) + ' por usar'),
+          el('div', 'tile-lim', r.usado > 0 ? 'Usado ' + eur(r.usado) + ' de ' + eur(r.limite) + ' do descoberto' : 'Descoberto de ' + eur(r.limite) + ' por usar'),
           el('div', 'tile-nota' + (r.acerto ? ' ok' : ''), nota));
       } else {
         const v = el('div', 'tile-val', eur(r.saldo)); if (r.saldo < 0) v.style.color = 'var(--neg)';
@@ -1379,7 +1400,7 @@
   }
 
   function useData(res, cache) {
-    S.base = parseExport(res.text); compose();
+    S.base = parseExport(res.text); S.texto = res.text; compose();
     const rows = S.rows; S.meta = { name: res.name, modified: res.modified, rev: res.rev, origem: res.origem };
     if (S.mes && !rows.some(r => r.mes === S.mes)) S.mes = '';
     if (S.ano && !rows.some(r => r.mes.startsWith(S.ano))) S.ano = '';
@@ -1398,10 +1419,14 @@
     try {
       // na atualização automática só descarrega o ficheiro se for outro ou tiver mudado
       const res = await latestFromDropbox(auto && S.rows.length ? S.meta : null);
-      let manMudou = false; try { manMudou = await loadManuais(); } catch (e) {}
+      let manMudou = false, perfMudou = false;
+      try { perfMudou = await loadPerfil(); } catch (e) {}
+      try { manMudou = await loadManuais(); } catch (e) {}
       carregaCapas();
       S.checked = new Date();
-      if (!res.igual) useData(res, true); else { if (manMudou) { compose(); render(); } showSource(S.meta); }
+      if (!res.igual) useData(res, true);
+      else if (perfMudou && S.texto) useData({ text: S.texto, name: S.meta.name, modified: S.meta.modified, rev: S.meta.rev, origem: S.meta.origem }, false);
+      else { if (manMudou) { compose(); render(); } showSource(S.meta); }
     }
     catch (e) { showSource(S.meta, e.message); if (!S.rows.length) render(); }
     finally { busy = false; btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); }
@@ -1431,7 +1456,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   $('cfg-connect').onclick = async () => {
     store.set(CFG.key, $('cfg-key').value.trim());
-    store.set(CFG.folder, $('cfg-folder').value.trim() || '/MyNewClaudee');
+    store.set(CFG.folder, $('cfg-folder').value.trim() || '/Saldo');
     try { await connect(); } catch (e) { $('cfg-msg').textContent = e.message; }
   };
   $('cfg-logout').onclick = () => { store.del(CFG.tok); store.del(CFG.cache); store.del(MAN_KEY); M = migraNomes(normaliza(null)); S.base = []; S.rows = []; S.meta = null; showSource(null); render(); $('cfg-msg').textContent = 'Desligado. Os dados guardados neste dispositivo foram apagados.'; };
@@ -1457,8 +1482,7 @@
   // ---------- Inserir e editar dados ----------
   const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const novoId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const ORDEM_C = [/^activobank$/i, /^revolut/i, /^c\.?\s*c\.?\s*activobank|activobank\s*c\.?\s*c/i, /wizink/i, /^dinheiro/i, /alimenta/i];
-  const posC = c => { const i = ORDEM_C.findIndex(re => re.test(c)); return i < 0 ? 99 : i; };
+  const posC = c => { const i = ORDEM_CONTAS.findIndex(re => re.test(c)); return i < 0 ? 99 : i; };
   const listaContas = () => [...new Set(contas().map(c => c.conta).concat(M.contas))].sort((a, b) => posC(a) - posC(b) || a.localeCompare(b, 'pt'));
   const listaCats = () => [...new Set(S.rows.filter(r => r.tipo !== 'Transferência').map(r => r.categoria))].sort((a, b) => a.localeCompare(b, 'pt'));
 
@@ -1907,7 +1931,7 @@
   // Se o telemóvel não tiver espaço para guardar as miniaturas, ficam na memória na mesma (antes apagavam-se todas)
   const guardaCapaCache = () => { try { store.set(CAPA_KEY, JSON.stringify(capaCache)); } catch (e) { try { store.del(CAPA_KEY); } catch (e2) {} } };
   // Encontra a imagem de um comerciante/conta mesmo quando o MoneyStats escreve o nome de outra forma:
-  // ".Conta Ordenado" usa a de "Conta Ordenado", ".ActivoBank C.C." e "WiZink C.C." usam a da conta, "Medis" a de "Médis"…
+  // ".Loja X" usa a de "Loja X", uma categoria com o nome de uma conta usa a da conta, "Farmacia" a de "Farmácia"…
   const capaNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^conta:/, '').replace(/[^a-z0-9+&]/g, '');
   let capaIdx = null, capaIdxDe = null;
   function capaChave(cat) {
@@ -1920,7 +1944,7 @@
     }
     const n = capaNorm(cat); if (!n) return null;
     if (capaIdx.has(n)) return capaIdx.get(n);
-    // ".Revolut" → a única conta que começa por "Revolut"
+    // ".Banco" → a conta que começa por "Banco"
     if (n.length >= 4) { const c = [...capaIdx].filter(([k, v]) => v.startsWith('conta:') && k.startsWith(n)); if (c.length) return c[0][1]; }
     return null;
   }
