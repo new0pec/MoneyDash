@@ -1988,12 +1988,67 @@
   const IMG_KEY = 'saldo.imagens';
   let IMGS = (() => { try { return JSON.parse(store.get(IMG_KEY) || 'null') || {}; } catch (e) { return {}; } })();
   const guardaImgs = () => { try { store.set(IMG_KEY, JSON.stringify(IMGS)); return true; } catch (e) { toast('Não há espaço neste iPhone para mais imagens. Tira algumas que não uses.', true); return false; } };
-  const imgDe = p => { p = String(p || ''); if (p.startsWith('local:')) { const i = IMGS[p.slice(6)]; return i ? i.d : null; } return p ? capaCache[p.toLowerCase()] || null : null; };
-  const capaDe = cat => { const k = capaChave(cat); return k ? imgDe(M.capas[k]) : null; };
+  // Logótipos partilhados por toda a gente: pasta logos/ no GitHub, descrita em logos/logos.json
+  // (a lista é refeita sozinha quando entra uma imagem nova). { f: ficheiro, n: nome, o: 1 = só no seletor }
+  const LOGOS_KEY = 'saldo.logos';
+  let LOGOS = [], LOGO_ANT = {}, logoPor = new Map();
+  function usaLogos(j) {
+    if (!j || !Array.isArray(j.logos)) return false;
+    LOGOS = j.logos.filter(l => l && typeof l.f === 'string' && typeof l.n === 'string');
+    LOGO_ANT = j.antigos && typeof j.antigos === 'object' ? j.antigos : {};
+    logoPor = new Map(LOGOS.map(l => [l.f, l])); logoIdx = null;
+    return true;
+  }
+  const logoUrl = f => 'logos/' + String(f).split('/').map(encodeURIComponent).join('/');
+  const logoNome = f => (logoPor.get(f) || {}).n || String(f).replace(/^.*\//, '').replace(/\.[a-z0-9]+$/i, '');
+  async function carregaLogos() {
+    try {
+      const r = await fetch('logos/logos.json', { cache: 'no-cache' }); if (!r.ok) return;
+      const t = await r.text(); if (t === store.get(LOGOS_KEY)) return;
+      if (usaLogos(JSON.parse(t))) { store.set(LOGOS_KEY, t); render(); }
+    } catch (e) {}
+  }
+  // Sem capa escolhida, um comerciante com nome de marca usa o logótipo dela ("Lidl", "Pingo Doce Lisboa"…)
+  let logoIdx = null;
+  // a última lista conhecida fica guardada: os logótipos aparecem logo ao abrir, mesmo sem rede
+  try { usaLogos(JSON.parse(store.get(LOGOS_KEY) || 'null')); } catch (e) {}
+  function logoAuto(cat) {
+    if (!logoIdx) { logoIdx = new Map(); for (const l of LOGOS) if (!l.o) { const n = capaNorm(l.n); if (n && !logoIdx.has(n)) logoIdx.set(n, l.f); } }
+    const n = capaNorm(cat); if (!n) return null;
+    if (logoIdx.has(n)) return logoIdx.get(n);
+    let melhor = null; for (const [k, id] of logoIdx) if (k.length >= 4 && n.startsWith(k) && (!melhor || k.length > melhor[0].length)) melhor = [k, id];
+    return melhor ? melhor[1] : null;
+  }
+  const SEM_CAPA = 'nenhuma'; // capa tirada à mão: nem o logótipo automático aparece
+  const imgDe = p => {
+    p = String(p || '');
+    if (!p || p === SEM_CAPA) return null;
+    if (p.startsWith('local:')) { const i = IMGS[p.slice(6)]; return i ? i.d : null; }
+    if (p.startsWith('logo:')) return logoUrl(p.slice(5));
+    const c = capaCache[p.toLowerCase()]; if (c) return c;
+    // capas antigas que apontam para Photos/man_….png no Dropbox: usa a mesma imagem que vem com a app
+    const m = p.match(/man_(\d+)\.png$/i); return m && LOGO_ANT[m[1]] ? logoUrl(LOGO_ANT[m[1]]) : null;
+  };
+  const capaDe = cat => {
+    const k = capaChave(cat);
+    if (k && M.capas[k] === SEM_CAPA) return null;
+    const u = k ? imgDe(M.capas[k]) : null; if (u) return u;
+    const a = logoAuto(cat); return a ? logoUrl(a) : null;
+  };
+  const estadoCapa = c => {
+    const v = M.capas && M.capas[c];
+    if (v === SEM_CAPA) return 'Sem capa';
+    if (v) return v.startsWith('logo:') ? logoNome(v.slice(5)) : 'Com capa';
+    const k = capaChave(c); if (k && M.capas[k] !== SEM_CAPA) return 'Usa a de ' + k.replace(/^conta:/, '');
+    return logoAuto(c) ? 'Logótipo automático' : 'Sem capa';
+  };
   // Põe a capa (se houver) dentro de um ícone; senão deixa a inicial colorida
   function aplicaCapa(elIco, cat) {
     const url = capaDe(cat); if (!url) return elIco;
+    const txt = elIco.textContent, bg = elIco.style.background;
     const img = document.createElement('img'); img.src = url; img.alt = ''; img.className = 'capa-img';
+    // se a imagem não carregar (sem rede, ficheiro em falta), volta à inicial colorida
+    img.onerror = () => { img.remove(); elIco.classList.remove('com-capa'); elIco.style.background = bg; elIco.textContent = txt; };
     elIco.replaceChildren(img); elIco.classList.add('com-capa'); elIco.style.background = 'transparent';
     return elIco;
   }
@@ -2010,7 +2065,7 @@
   }
   async function carregaCapas() {
     if (!ligado() || !M.capas) return;
-    const falta = [...new Set(Object.values(M.capas))].filter(p => p && !capaCache[p.toLowerCase()]);
+    const falta = [...new Set(Object.values(M.capas))].filter(p => p && p !== SEM_CAPA && !/^(local|logo):/.test(p) && !capaCache[p.toLowerCase()]);
     if (!falta.length) return;
     try { Object.assign(capaCache, await miniaturas(falta)); guardaCapaCache(); render(); } catch (e) {}
   }
@@ -2057,11 +2112,29 @@
       const b = el('button', 'fo-item' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', nome); b.dataset.n = semAcento(nome);
       b.append(fotoQuadro(IMGS[id].d), el('span', 'fo-nome', nome)); b.onclick = () => escolhe(id); return b;
     });
+    // logótipos da app: primeiro o atual e os que se parecem com o nome, depois por ordem alfabética
+    const cn = capaNorm(nomeC), auto = logoAuto(cat);
+    const parecido = l => { const n = capaNorm(l.n); return n && cn && (n === cn || (n.length >= 3 && cn.includes(n)) || (cn.length >= 3 && n.includes(cn))); };
+    const pont = l => (atual === 'logo:' + l.f ? 4 : 0) + (auto === l.f ? 2 : 0) + (parecido(l) ? 1 : 0);
+    const ordLogos = LOGOS.slice().sort((a, b) => pont(b) - pont(a) || (a.o || 0) - (b.o || 0) || a.n.localeCompare(b.n, 'pt'));
+    const logos = ordLogos.map(({ f: id, n: nome }) => {
+      const on = atual === 'logo:' + id;
+      const b = el('button', 'fo-item' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', nome); b.dataset.n = semAcento(nome);
+      b.append(fotoQuadro(logoUrl(id)), el('span', 'fo-nome', nome));
+      b.onclick = () => { M.capas = M.capas || {}; M.capas[cat] = 'logo:' + id; fechar('sh-fotos'); volta(); saveManuais('Imagem de ' + nomeC + ' guardada'); };
+      return b;
+    });
+    const secMinhas = el('p', 'fo-sec', 'As tuas fotos'), secLogos = el('p', 'fo-sec', 'Logótipos');
     const vazio = el('p', 'fo-vazio', 'Nenhuma imagem com esse nome.'); vazio.hidden = true;
-    grelha.replaceChildren(nova, inp, ...botoes, vazio);
-    $('fo-msg').textContent = ids.length ? '' : 'Escolhe uma foto do iPhone. Depois podes usá-la noutras contas ou comerciantes.';
-    busca.hidden = ids.length < 9;
-    busca.oninput = () => { const qq = semAcento(busca.value.trim()); let n = 0; for (const b of botoes) { const v = !qq || b.dataset.n.includes(qq); b.hidden = !v; if (v) n++; } vazio.hidden = n > 0; };
+    grelha.replaceChildren(secMinhas, nova, inp, ...botoes, secLogos, ...logos, vazio);
+    $('fo-msg').textContent = '';
+    busca.hidden = false;
+    const todos = botoes.concat(logos);
+    busca.oninput = () => {
+      const qq = semAcento(busca.value.trim()); let n = 0, nl = 0;
+      for (const b of todos) { const v = !qq || b.dataset.n.includes(qq); b.hidden = !v; if (v) { n++; if (logos.includes(b)) nl++; } }
+      secLogos.hidden = !nl; nova.hidden = secMinhas.hidden = !!qq && n - nl === 0; vazio.hidden = n > 0; grelha.scrollTop = 0;
+    };
   }
 
   // Lista de categorias para escolher capa
@@ -2071,14 +2144,14 @@
     const linhaConta = c => {
       const b = el('button', 'mf-row'), k = 'conta:' + c; b.type = 'button';
       const t = el('span', 'mf-ico', ico(c)); t.style.background = '#0A84FF'; t.style.color = '#fff'; t.style.fontWeight = '700'; aplicaCapa(t, k);
-      b.append(t, el('span', 'mf-lab', c), el('span', 'mf-val', M.capas && M.capas[k] && imgDe(M.capas[k]) ? 'Com imagem' : 'Sem imagem'), el('span', 'mf-chev', '›'));
+      b.append(t, el('span', 'mf-lab', c), el('span', 'mf-val', capaDe(k) ? (M.capas && M.capas[k] && M.capas[k] !== SEM_CAPA ? 'Com imagem' : 'Logótipo automático') : 'Sem imagem'), el('span', 'mf-chev', '›'));
       b.onclick = () => abrirFotos(k, 'Imagem de ' + c); return b;
     };
     $('cp-contas').replaceChildren(...listaContas().map(linhaConta));
     $('cp-list').replaceChildren(...cats.map(c => {
       const b = el('button', 'mf-row'); b.type = 'button';
       const t = el('span', 'mf-ico', ico(c)); t.style.background = gcol(grupoDe(c, '', 'Despesa')); t.style.color = '#fff'; t.style.fontWeight = '700'; aplicaCapa(t, c);
-      b.append(t, el('span', 'mf-lab', c), el('span', 'mf-val', M.capas && M.capas[c] ? 'Com capa' : capaChave(c) ? 'Usa a de ' + capaChave(c).replace(/^conta:/, '') : 'Sem capa'), el('span', 'mf-chev', '›'));
+      b.append(t, el('span', 'mf-lab', c), el('span', 'mf-val', estadoCapa(c)), el('span', 'mf-chev', '›'));
       b.onclick = () => abrirFotos(c);
       return b;
     }));
@@ -2091,13 +2164,21 @@
     const volta = depois || abrirCapas, nomeC = cat.replace(/^conta:/, ''), eConta = cat.startsWith('conta:');
     $('fo-title').textContent = titulo || 'Capa de ' + cat; $('fo-msg').textContent = '';
     const grelha = $('fo-grid'), busca = $('fo-busca'); grelha.replaceChildren(); busca.value = ''; busca.hidden = true;
-    const atual = M.capas && M.capas[cat];
+    const guardada = M.capas && M.capas[cat], atual = guardada === SEM_CAPA ? null : guardada;
+    const auto = !guardada ? logoAuto(cat) : null;
     // Cabeçalho: imagem atual + botão para tirar
-    const cab = $('fo-cab'), urlAtual = atual && (imgDe(atual) || fotosThumbs[atual.toLowerCase()]);
+    const cab = $('fo-cab'), urlAtual = atual ? (imgDe(atual) || fotosThumbs[atual.toLowerCase()]) : auto ? logoUrl(auto) : null;
     const qAtual = fotoQuadro(urlAtual);
-    const txt = el('span', 'fo-cab-txt'); txt.append(el('b', null, nomeC), el('span', null, atual ? (atual.startsWith('local:') ? ((IMGS[atual.slice(6)] || {}).n || 'Imagem') : nomeFoto(atual.split('/').pop())) : (eConta ? 'Sem imagem' : 'Sem capa')));
+    const nomeAtual = !atual ? (auto ? logoNome(auto) + ' · automático' : (eConta ? 'Sem imagem' : 'Sem capa'))
+      : atual.startsWith('local:') ? ((IMGS[atual.slice(6)] || {}).n || 'Imagem') : atual.startsWith('logo:') ? logoNome(atual.slice(5)) : nomeFoto(atual.split('/').pop());
+    const txt = el('span', 'fo-cab-txt'); txt.append(el('b', null, nomeC), el('span', null, nomeAtual));
     const partesCab = [qAtual, txt];
-    if (atual) { const t = el('button', 'fo-tirar', 'Tirar'); t.type = 'button'; t.onclick = () => { if (M.capas) delete M.capas[cat]; fechar('sh-fotos'); volta(); saveManuais('Imagem removida'); }; partesCab.push(t); }
+    if (atual || auto) {
+      const t = el('button', 'fo-tirar', 'Tirar'); t.type = 'button';
+      // sem isto, um logótipo automático voltava a aparecer
+      t.onclick = () => { M.capas = M.capas || {}; if (logoAuto(cat)) M.capas[cat] = SEM_CAPA; else delete M.capas[cat]; fechar('sh-fotos'); volta(); saveManuais('Imagem removida'); };
+      partesCab.push(t);
+    }
     cab.replaceChildren(...partesCab);
     abrir('sh-fotos');
     if (modoLocal()) return fotosLocais(cat, atual, volta, nomeC, grelha, busca);
@@ -2138,7 +2219,6 @@
   $('abrir-capas').addEventListener('click', abrirCapas);
 
   // ---------- Comerciantes: criar novos e escolher a capa de cada um ----------
-  const capaTexto = c => M.capas && M.capas[c] ? 'Com capa' : capaChave(c) ? 'Usa a de ' + capaChave(c).replace(/^conta:/, '') : 'Sem capa';
   function abrirComerciantes() {
     const q = $('cm-nome').value.trim().replace(/\s+/g, ' '), qn = semAcento(q);
     const cont = new Map(); for (const r of S.rows) if (r.tipo !== 'Transferência') cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
@@ -2150,7 +2230,7 @@
       const b = el('button', 'cm-abre'); b.type = 'button'; b.setAttribute('aria-label', 'Capa de ' + c);
       const t = el('span', 'mf-ico', ico(c)); t.style.background = gcol(grupoDe(c, '', 'Despesa')); aplicaCapa(t, c);
       const lab = el('span', 'cm-lab'); lab.append(el('span', 'mf-lab', c), el('small', null, n ? n + (n === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos'));
-      b.append(t, lab, el('span', 'mf-val', capaTexto(c)), el('span', 'mf-chev', '›'));
+      b.append(t, lab, el('span', 'mf-val', estadoCapa(c)), el('span', 'mf-chev', '›'));
       b.onclick = () => abrirFotos(c, 'Capa de ' + c, abrirComerciantes);
       row.append(b);
       if (!n && (M.comerciantes || []).includes(c)) {
@@ -2417,7 +2497,7 @@
     if (!window.confirm('Passar os ' + S.base.length + ' movimentos e as imagens para este iPhone? A partir daí registas tudo no Saldo e o Dropbox deixa de ser usado. O que está no Dropbox fica lá, sem alterações.')) return;
     $('dd-msg').textContent = 'A preparar as imagens…';
     // imagens: as miniaturas do Dropbox passam a ficar guardadas neste iPhone
-    const caminhos = [...new Set(Object.values(M.capas || {}).filter(p => p && !String(p).startsWith('local:')))];
+    const caminhos = [...new Set(Object.values(M.capas || {}).filter(p => p && p !== SEM_CAPA && !/^(local|logo):/.test(String(p))))];
     const falta = caminhos.filter(p => !capaCache[p.toLowerCase()]);
     if (falta.length && ligado()) { try { Object.assign(capaCache, await miniaturas(falta)); } catch (e) {} }
     const idDe = new Map();
@@ -2507,6 +2587,7 @@
     if (c && c.text) { try { useData(c, false); } catch (e) { store.del(CFG.cache); } }
     else if (M.movimentos.length || temDados()) { compose(); }
     render(); desenhaDados(); avisoCopia();
+    carregaLogos();
     // o ecrã do saldo é a página principal: abre sempre primeiro
     if (S.rows.length || (modoLocal() && temDados())) abrirTotal();
     if (ligado()) refresh(true);

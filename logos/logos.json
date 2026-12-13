@@ -1,0 +1,676 @@
+{
+ "logos": [
+  {
+   "f": "1st Coffee.png",
+   "n": "1st Coffee"
+  },
+  {
+   "f": "outros/AB Main.png",
+   "n": "AB Main",
+   "o": 1
+  },
+  {
+   "f": "outros/AB Mastercard.png",
+   "n": "AB Mastercard",
+   "o": 1
+  },
+  {
+   "f": "outros/AB Moto.png",
+   "n": "AB Moto",
+   "o": 1
+  },
+  {
+   "f": "outros/AB Ordenado.png",
+   "n": "AB Ordenado",
+   "o": 1
+  },
+  {
+   "f": "Action.png",
+   "n": "Action"
+  },
+  {
+   "f": "outros/Advogado.png",
+   "n": "Advogado",
+   "o": 1
+  },
+  {
+   "f": "outros/AJ.png",
+   "n": "AJ",
+   "o": 1
+  },
+  {
+   "f": "outros/Alentejo.png",
+   "n": "Alentejo",
+   "o": 1
+  },
+  {
+   "f": "Amazon.png",
+   "n": "Amazon"
+  },
+  {
+   "f": "outros/Ampulheta.png",
+   "n": "Ampulheta",
+   "o": 1
+  },
+  {
+   "f": "outros/App.png",
+   "n": "App",
+   "o": 1
+  },
+  {
+   "f": "Apple.png",
+   "n": "Apple"
+  },
+  {
+   "f": "outros/Apple.png",
+   "n": "Apple",
+   "o": 1
+  },
+  {
+   "f": "outros/AS.png",
+   "n": "AS",
+   "o": 1
+  },
+  {
+   "f": "ASOS.png",
+   "n": "ASOS"
+  },
+  {
+   "f": "Auchan.png",
+   "n": "Auchan"
+  },
+  {
+   "f": "BB Grill.png",
+   "n": "BB Grill"
+  },
+  {
+   "f": "Benelli.png",
+   "n": "Benelli"
+  },
+  {
+   "f": "Bershka.png",
+   "n": "Bershka"
+  },
+  {
+   "f": "Bitcoin.png",
+   "n": "Bitcoin"
+  },
+  {
+   "f": "BMW.png",
+   "n": "BMW"
+  },
+  {
+   "f": "Bolt.png",
+   "n": "Bolt"
+  },
+  {
+   "f": "Bolt Food.png",
+   "n": "Bolt Food"
+  },
+  {
+   "f": "Bulk.png",
+   "n": "Bulk"
+  },
+  {
+   "f": "Burger King.png",
+   "n": "Burger King"
+  },
+  {
+   "f": "Canva.png",
+   "n": "Canva"
+  },
+  {
+   "f": "outros/Carro.png",
+   "n": "Carro",
+   "o": 1
+  },
+  {
+   "f": "outros/Casa 2.png",
+   "n": "Casa",
+   "o": 1
+  },
+  {
+   "f": "outros/Casa 3.png",
+   "n": "Casa",
+   "o": 1
+  },
+  {
+   "f": "outros/Casa.png",
+   "n": "Casa",
+   "o": 1
+  },
+  {
+   "f": "Celeiro.png",
+   "n": "Celeiro"
+  },
+  {
+   "f": "Claude.png",
+   "n": "Claude"
+  },
+  {
+   "f": "Cofidis.png",
+   "n": "Cofidis"
+  },
+  {
+   "f": "outros/Combustível.png",
+   "n": "Combustível",
+   "o": 1
+  },
+  {
+   "f": "outros/Compras.png",
+   "n": "Compras",
+   "o": 1
+  },
+  {
+   "f": "Continente.png",
+   "n": "Continente"
+  },
+  {
+   "f": "CP.png",
+   "n": "CP"
+  },
+  {
+   "f": "CTT.png",
+   "n": "CTT"
+  },
+  {
+   "f": "DIGI.png",
+   "n": "DIGI"
+  },
+  {
+   "f": "outros/DIGI.png",
+   "n": "DIGI",
+   "o": 1
+  },
+  {
+   "f": "outros/Dinheiro 2.png",
+   "n": "Dinheiro",
+   "o": 1
+  },
+  {
+   "f": "outros/Dinheiro.png",
+   "n": "Dinheiro",
+   "o": 1
+  },
+  {
+   "f": "Disney+.png",
+   "n": "Disney+"
+  },
+  {
+   "f": "Edenred.png",
+   "n": "Edenred"
+  },
+  {
+   "f": "EDP.png",
+   "n": "EDP"
+  },
+  {
+   "f": "Eunice Amorim Advogados.png",
+   "n": "Eunice Amorim Advogados"
+  },
+  {
+   "f": "outros/Farmácia.png",
+   "n": "Farmácia",
+   "o": 1
+  },
+  {
+   "f": "Figma.png",
+   "n": "Figma"
+  },
+  {
+   "f": "outros/Filhos.png",
+   "n": "Filhos",
+   "o": 1
+  },
+  {
+   "f": "Fnac.png",
+   "n": "Fnac"
+  },
+  {
+   "f": "Glovo.png",
+   "n": "Glovo"
+  },
+  {
+   "f": "Go To Coffee & Food.png",
+   "n": "Go To Coffee & Food"
+  },
+  {
+   "f": "outros/Go To Coffee & Food 2.png",
+   "n": "Go To Coffee & Food",
+   "o": 1
+  },
+  {
+   "f": "outros/Go To Coffee & Food.png",
+   "n": "Go To Coffee & Food",
+   "o": 1
+  },
+  {
+   "f": "Google Play.png",
+   "n": "Google Play"
+  },
+  {
+   "f": "outros/H.png",
+   "n": "H",
+   "o": 1
+  },
+  {
+   "f": "H&M.png",
+   "n": "H&M"
+  },
+  {
+   "f": "Han Table Barbecue.png",
+   "n": "Han Table Barbecue"
+  },
+  {
+   "f": "Hôma.png",
+   "n": "Hôma"
+  },
+  {
+   "f": "IKEA.png",
+   "n": "IKEA"
+  },
+  {
+   "f": "outros/IKEA.png",
+   "n": "IKEA",
+   "o": 1
+  },
+  {
+   "f": "outros/iPhone.png",
+   "n": "iPhone",
+   "o": 1
+  },
+  {
+   "f": "KIKO Milano.png",
+   "n": "KIKO Milano"
+  },
+  {
+   "f": "outros/Lavandaria.png",
+   "n": "Lavandaria",
+   "o": 1
+  },
+  {
+   "f": "Lefties.png",
+   "n": "Lefties"
+  },
+  {
+   "f": "Leroy Merlin.png",
+   "n": "Leroy Merlin"
+  },
+  {
+   "f": "Lidl.png",
+   "n": "Lidl"
+  },
+  {
+   "f": "outros/Máquina de venda 2.png",
+   "n": "Máquina de venda",
+   "o": 1
+  },
+  {
+   "f": "outros/Máquina de venda 3.png",
+   "n": "Máquina de venda",
+   "o": 1
+  },
+  {
+   "f": "outros/Máquina de venda.png",
+   "n": "Máquina de venda",
+   "o": 1
+  },
+  {
+   "f": "McDonald's.png",
+   "n": "McDonald's"
+  },
+  {
+   "f": "Médis.png",
+   "n": "Médis"
+  },
+  {
+   "f": "Mercadona.png",
+   "n": "Mercadona"
+  },
+  {
+   "f": "outros/Mercadona.png",
+   "n": "Mercadona",
+   "o": 1
+  },
+  {
+   "f": "Minipreço.png",
+   "n": "Minipreço"
+  },
+  {
+   "f": "outros/Multibanco.png",
+   "n": "Multibanco",
+   "o": 1
+  },
+  {
+   "f": "outros/Multibanco MB.png",
+   "n": "Multibanco MB",
+   "o": 1
+  },
+  {
+   "f": "MultiOpticas.png",
+   "n": "MultiOpticas"
+  },
+  {
+   "f": "Nintendo Switch.png",
+   "n": "Nintendo Switch"
+  },
+  {
+   "f": "NVIDIA.png",
+   "n": "NVIDIA"
+  },
+  {
+   "f": "outros/Obras.png",
+   "n": "Obras",
+   "o": 1
+  },
+  {
+   "f": "Oney.png",
+   "n": "Oney"
+  },
+  {
+   "f": "PcComponentes.png",
+   "n": "PcComponentes"
+  },
+  {
+   "f": "outros/Pessoa 2.png",
+   "n": "Pessoa",
+   "o": 1
+  },
+  {
+   "f": "outros/Pessoa.png",
+   "n": "Pessoa",
+   "o": 1
+  },
+  {
+   "f": "outros/Pingo Doce.png",
+   "n": "Pingo Doce",
+   "o": 1
+  },
+  {
+   "f": "Pingo Doce.png",
+   "n": "Pingo Doce"
+  },
+  {
+   "f": "Pizza Hut.png",
+   "n": "Pizza Hut"
+  },
+  {
+   "f": "outros/Portagem.png",
+   "n": "Portagem",
+   "o": 1
+  },
+  {
+   "f": "outros/Primor.png",
+   "n": "Primor",
+   "o": 1
+  },
+  {
+   "f": "Primor.png",
+   "n": "Primor"
+  },
+  {
+   "f": "outros/Proibido.png",
+   "n": "Proibido",
+   "o": 1
+  },
+  {
+   "f": "Rede Expressos.png",
+   "n": "Rede Expressos"
+  },
+  {
+   "f": "outros/Restaurante.png",
+   "n": "Restaurante",
+   "o": 1
+  },
+  {
+   "f": "Revolut.png",
+   "n": "Revolut"
+  },
+  {
+   "f": "outros/S.png",
+   "n": "S",
+   "o": 1
+  },
+  {
+   "f": "outros/Shein.png",
+   "n": "Shein",
+   "o": 1
+  },
+  {
+   "f": "Shein.png",
+   "n": "Shein"
+  },
+  {
+   "f": "Silau.png",
+   "n": "Silau"
+  },
+  {
+   "f": "SMAS.png",
+   "n": "SMAS"
+  },
+  {
+   "f": "outros/Stop.png",
+   "n": "Stop",
+   "o": 1
+  },
+  {
+   "f": "Stripe.png",
+   "n": "Stripe"
+  },
+  {
+   "f": "outros/Supermercado.png",
+   "n": "Supermercado",
+   "o": 1
+  },
+  {
+   "f": "Taco Bell.png",
+   "n": "Taco Bell"
+  },
+  {
+   "f": "Tarro.png",
+   "n": "Tarro"
+  },
+  {
+   "f": "outros/Táxi.png",
+   "n": "Táxi",
+   "o": 1
+  },
+  {
+   "f": "outros/Telemóvel 2.png",
+   "n": "Telemóvel",
+   "o": 1
+  },
+  {
+   "f": "outros/Telemóvel.png",
+   "n": "Telemóvel",
+   "o": 1
+  },
+  {
+   "f": "Temu.png",
+   "n": "Temu"
+  },
+  {
+   "f": "Tezenis.png",
+   "n": "Tezenis"
+  },
+  {
+   "f": "Trade Republic.png",
+   "n": "Trade Republic"
+  },
+  {
+   "f": "outros/Transferência.png",
+   "n": "Transferência",
+   "o": 1
+  },
+  {
+   "f": "Uber.png",
+   "n": "Uber"
+  },
+  {
+   "f": "Uber Eats.png",
+   "n": "Uber Eats"
+  },
+  {
+   "f": "outros/Unhas.png",
+   "n": "Unhas",
+   "o": 1
+  },
+  {
+   "f": "Universidade Aberta.png",
+   "n": "Universidade Aberta"
+  },
+  {
+   "f": "Vercel.png",
+   "n": "Vercel"
+  },
+  {
+   "f": "outros/Visto 2.png",
+   "n": "Visto",
+   "o": 1
+  },
+  {
+   "f": "outros/Visto.png",
+   "n": "Visto",
+   "o": 1
+  },
+  {
+   "f": "WordPress.png",
+   "n": "WordPress"
+  },
+  {
+   "f": "outros/WZ.png",
+   "n": "WZ",
+   "o": 1
+  },
+  {
+   "f": "outros/X.png",
+   "n": "X",
+   "o": 1
+  }
+ ],
+ "antigos": {
+  "202436063": "outros/Restaurante.png",
+  "202654838": "BB Grill.png",
+  "202666971": "Trade Republic.png",
+  "202669950": "Google Play.png",
+  "2024360733": "Bitcoin.png",
+  "2026818937": "outros/S.png",
+  "2026925484": "Universidade Aberta.png",
+  "2026926032": "outros/Pessoa 2.png",
+  "2024310224639": "outros/Lavandaria.png",
+  "2024312221313": "outros/Multibanco.png",
+  "202435221221": "outros/Carro.png",
+  "202435222626": "BMW.png",
+  "202435223343": "outros/Stop.png",
+  "20243603126": "outros/Supermercado.png",
+  "20245291632": "outros/Multibanco MB.png",
+  "2024530211523": "outros/Pessoa.png",
+  "2024530212525": "Amazon.png",
+  "2024530214813": "outros/Visto.png",
+  "2026101315023": "H&M.png",
+  "2026102520045": "PcComponentes.png",
+  "202610918140": "IKEA.png",
+  "202610918215": "Bulk.png",
+  "2026109185626": "Temu.png",
+  "2026109185858": "Oney.png",
+  "20261119145230": "outros/X.png",
+  "20261119145944": "Claude.png",
+  "20261121133654": "Benelli.png",
+  "2026112185359": "Apple.png",
+  "202611218593": "outros/Casa.png",
+  "202611219311": "outros/H.png",
+  "20261122172451": "Canva.png",
+  "2026112217261": "Vercel.png",
+  "20261123221037": "outros/Máquina de venda.png",
+  "20261123221639": "outros/Combustível.png",
+  "20261123221759": "Revolut.png",
+  "20261123221926": "outros/Obras.png",
+  "20261124143917": "Edenred.png",
+  "2026112514503": "outros/Filhos.png",
+  "2026112515307": "WordPress.png",
+  "20261125153630": "Stripe.png",
+  "202611251712": "Celeiro.png",
+  "2026112561321": "Figma.png",
+  "2026121223056": "DIGI.png",
+  "2026122111616": "Eunice Amorim Advogados.png",
+  "2026128103832": "Bershka.png",
+  "2026218175335": "outros/Apple.png",
+  "2026218183127": "outros/Telemóvel.png",
+  "2026218213130": "CTT.png",
+  "2026326162630": "Cofidis.png",
+  "2026326165025": "outros/AB Moto.png",
+  "2026326165221": "outros/AB Mastercard.png",
+  "2026326165715": "outros/AB Main.png",
+  "2026326165728": "outros/AB Ordenado.png",
+  "2026330172727": "outros/Compras.png",
+  "2026331153016": "Fnac.png",
+  "202641142526": "outros/Visto 2.png",
+  "20264114318": "outros/Ampulheta.png",
+  "2026423105430": "Disney+.png",
+  "2026423105936": "SMAS.png",
+  "2026423122227": "Pingo Doce.png",
+  "202642312332": "Lidl.png",
+  "202642312857": "outros/Pingo Doce.png",
+  "2026423131519": "outros/Farmácia.png",
+  "2026423153536": "Go To Coffee & Food.png",
+  "2026423164545": "Glovo.png",
+  "2026423165027": "Uber.png",
+  "2026423165351": "Uber Eats.png",
+  "20264231735": "Rede Expressos.png",
+  "202642318215": "Continente.png",
+  "2026423192518": "Taco Bell.png",
+  "202642321055": "ASOS.png",
+  "202642363740": "Bolt Food.png",
+  "20264236515": "Burger King.png",
+  "202642365618": "McDonald's.png",
+  "202642373825": "CP.png",
+  "202642373934": "EDP.png",
+  "202642374956": "Bolt.png",
+  "202642382352": "outros/Shein.png",
+  "2026424125853": "Mercadona.png",
+  "202642413135": "outros/iPhone.png",
+  "202642413143": "outros/Mercadona.png",
+  "2026424131854": "outros/Proibido.png",
+  "202643010266": "outros/Transferência.png",
+  "202643163822": "Leroy Merlin.png",
+  "202647154640": "Shein.png",
+  "2026510121345": "Tarro.png",
+  "202652618657": "outros/Go To Coffee & Food.png",
+  "20265270520": "outros/Go To Coffee & Food 2.png",
+  "20265312238": "Médis.png",
+  "20265317739": "outros/Máquina de venda 2.png",
+  "20265562946": "outros/Máquina de venda 3.png",
+  "2026612182138": "outros/Unhas.png",
+  "202662310250": "Auchan.png",
+  "2026623105545": "NVIDIA.png",
+  "2026624111929": "Hôma.png",
+  "2026624112220": "Action.png",
+  "2026624122148": "outros/Telemóvel 2.png",
+  "2026630212341": "KIKO Milano.png",
+  "2026630212823": "Tezenis.png",
+  "20266316312": "outros/Casa 2.png",
+  "202663163251": "outros/Casa 3.png",
+  "20266374350": "outros/WZ.png",
+  "20266481529": "outros/Advogado.png",
+  "202669141523": "Lefties.png",
+  "202669142423": "outros/Dinheiro.png",
+  "202669143932": "Silau.png",
+  "20266914527": "outros/AS.png",
+  "202671103434": "Nintendo Switch.png",
+  "202672875942": "outros/Dinheiro 2.png",
+  "20267414346": "outros/Alentejo.png",
+  "202679191613": "outros/DIGI.png",
+  "2026818152743": "outros/Portagem.png",
+  "2026818153213": "Minipreço.png",
+  "20268181575": "Han Table Barbecue.png",
+  "2026818163125": "Primor.png",
+  "202681892111": "outros/IKEA.png",
+  "20268189303": "outros/Primor.png",
+  "202681893330": "Pizza Hut.png",
+  "20268189393": "outros/AJ.png",
+  "202681894355": "MultiOpticas.png",
+  "2026823123726": "1st Coffee.png",
+  "202683205628": "outros/Táxi.png",
+  "20269875339": "outros/App.png"
+ }
+}

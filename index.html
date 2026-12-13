@@ -335,6 +335,9 @@ span.mf-num{color:var(--muted);font-weight:500}
 .fo-item.a-carregar .fo-q{animation:foPulse 1.2s ease-in-out infinite}
 @keyframes foPulse{50%{opacity:.5}}
 #fo-msg:empty{display:none}
+.fo-sec{grid-column:1/-1;margin:6px 2px -4px;font-size:12.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.fo-sec:first-child{margin-top:0}
+.fo-sec[hidden],.fo-item[hidden]{display:none}
 .fo-vazio{grid-column:1/-1;text-align:center;color:var(--muted);font-size:14px;padding:20px 0}
 #sh-capas,#sh-com,#sh-fotos{z-index:50}
 .cm-novo{display:flex;gap:8px;align-items:center;margin-bottom:10px}
@@ -1220,6 +1223,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800387"></script>
+<script src="app.js?v=1796800389"></script>
 </body>
 </html>
