@@ -215,11 +215,11 @@ html[data-esc=light] .c-cat{color:#1c1c1e}
 .c-esq .c-mini{grid-column:span 1}
 .c-dir{display:grid;grid-template-rows:repeat(5,1fr);gap:8px}
 .c-key{border:0;border-radius:8px;font-size:26px;font-weight:400;color:#fff;background:#636366;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
-.c-key:active{background:#8e8e93}
+.c-key:active,.c-key.prem{background:#8e8e93}
 .c-mini,.c-fn{background:#3a3a3c}
 .c-op{background:#48484a;font-size:22px}
-@media (prefers-color-scheme:light){html:not([data-esc=dark]) .c-key{background:#fff;color:#1c1c1e}html:not([data-esc=dark]) .c-key:active{background:#e5e5ea}html:not([data-esc=dark]) .c-mini,html:not([data-esc=dark]) .c-fn,html:not([data-esc=dark]) .c-op{background:#adb1b9}}
-html[data-esc=light] .c-key{background:#fff;color:#1c1c1e}html[data-esc=light] .c-key:active{background:#e5e5ea}html[data-esc=light] .c-mini,html[data-esc=light] .c-fn,html[data-esc=light] .c-op{background:#adb1b9}
+@media (prefers-color-scheme:light){html:not([data-esc=dark]) .c-key{background:#fff;color:#1c1c1e}html:not([data-esc=dark]) .c-key:active,html:not([data-esc=dark]) .c-key.prem{background:#e5e5ea}html:not([data-esc=dark]) .c-mini,html:not([data-esc=dark]) .c-fn,html:not([data-esc=dark]) .c-op{background:#adb1b9}}
+html[data-esc=light] .c-key{background:#fff;color:#1c1c1e}html[data-esc=light] .c-key:active,html[data-esc=light] .c-key.prem{background:#e5e5ea}html[data-esc=light] .c-mini,html[data-esc=light] .c-fn,html[data-esc=light] .c-op{background:#adb1b9}
 #sh-form.com-calc{align-items:flex-start}
 #sh-form.com-calc .sheet{height:100%}
 #f-valor-res{font-style:normal;margin-left:6px;color:var(--fg);font-weight:600}
@@ -1191,6 +1191,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800384"></script>
+<script src="app.js?v=1796800385"></script>
 </body>
 </html>

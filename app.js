@@ -1685,17 +1685,37 @@
   }
   const CALC_ESQ = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '±', ',', '0', '⌫'];
   const CALC_DIR = ['+', '−', '×', '÷', 'AC'];
+  const CALC_BOT = {};
   (function montaCalc() {
     const esq = el('div', 'c-esq'), dir = el('div', 'c-dir');
     for (const k of CALC_ESQ) {
       const b = el('button', 'c-key' + (k === '±' || k === ',' ? ' c-mini' : '') + (k === '⌫' ? ' c-fn' : ''), k === '⌫' ? '' : k); b.type = 'button';
       if (k === '⌫') { b.setAttribute('aria-label', 'Apagar'); b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9 5h11a1 1 0 011 1v12a1 1 0 01-1 1H9l-6-7z M12 9l6 6M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>'; }
       if (k === '±') b.setAttribute('aria-label', 'Trocar despesa e receita');
-      b.addEventListener('click', () => calcTecla(k)); esq.append(b);
+      b.addEventListener('click', () => calcTecla(k)); esq.append(b); CALC_BOT[k] = b;
     }
-    for (const k of CALC_DIR) { const b = el('button', 'c-key c-op', k === '−' ? '-' : k); b.type = 'button'; if (k === 'AC') b.setAttribute('aria-label', 'Limpar'); b.addEventListener('click', () => calcTecla(k)); dir.append(b); }
+    for (const k of CALC_DIR) { const b = el('button', 'c-key c-op', k === '−' ? '-' : k); b.type = 'button'; if (k === 'AC') b.setAttribute('aria-label', 'Limpar'); b.addEventListener('click', () => calcTecla(k)); dir.append(b); CALC_BOT[k] = b; }
     $('c-grid').replaceChildren(esq, dir);
   })();
+  // Teclado físico (Mac/PC): números, operações, vírgula, apagar e Enter para salvar
+  const CALC_TECLAS = { '+': '+', '-': '−', '−': '−', '*': '×', 'x': '×', 'X': '×', '×': '×', '/': '÷', '÷': '÷', ',': ',', '.': ',', 'Backspace': '⌫', 'Delete': 'AC', 'Clear': 'AC', 'c': 'AC', 'C': 'AC' };
+  function calcAcende(k) {
+    const b = CALC_BOT[k]; if (!b) return;
+    b.classList.remove('prem'); void b.offsetWidth; b.classList.add('prem');
+    clearTimeout(b._prem); b._prem = setTimeout(() => b.classList.remove('prem'), 130);
+  }
+  document.addEventListener('keydown', e => {
+    if ($('calc').hidden || $('sh-form').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if (t && t.closest && (t.isContentEditable || t.closest('input, textarea, select'))) return;
+    if (e.key === 'Enter') {
+      if (t && t.closest && t.closest('button') && !t.closest('#calc, #f-valor-btn')) return;
+      e.preventDefault(); $('f-ok').click(); return;
+    }
+    const k = /^\d$/.test(e.key) ? e.key : CALC_TECLAS[e.key];
+    if (!k) return;
+    e.preventDefault(); calcTecla(k); calcAcende(k);
+  });
   const abrev = s => { const w = String(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean); return w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : (w[0] || '?').slice(0, 2).replace(/^./, c => c.toUpperCase()); };
   function calcFaixa() {
     const tipo = F.tipo === 'Receita' ? 'Receita' : 'Despesa', cont = new Map();
