@@ -336,7 +336,23 @@ span.mf-num{color:var(--muted);font-weight:500}
 @keyframes foPulse{50%{opacity:.5}}
 #fo-msg:empty{display:none}
 .fo-vazio{grid-column:1/-1;text-align:center;color:var(--muted);font-size:14px;padding:20px 0}
-#sh-capas,#sh-fotos{z-index:50}
+#sh-capas,#sh-com,#sh-fotos{z-index:50}
+.cm-novo{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.cm-novo .search{flex:1;min-width:0;margin-bottom:0;color:var(--fg)}
+.cm-novo .mf-save{flex:0 0 auto;transition:opacity .2s ease,transform .15s ease}
+.cm-novo .mf-save:disabled{opacity:.35;cursor:default}
+.cm-novo .mf-save:not(:disabled):active{transform:scale(.95)}
+#cm-msg{margin:-2px 2px 8px;font-size:13px;color:var(--muted)}
+#cm-msg:empty{display:none}
+#sh-com .hint{margin:0 2px 8px}
+.cm-row{gap:4px;padding:0}
+.cm-abre{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:56px;border:0;background:transparent;padding:8px 0;text-align:left;cursor:pointer;color:var(--fg);font:inherit}
+.cm-lab{display:flex;flex-direction:column;min-width:0;flex:1}
+.cm-lab .mf-lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-lab small{font-size:12.5px;color:var(--muted);margin-top:1px}
+.cm-abre .mf-val{flex:0 1 auto;max-width:42%}
+.cm-x{flex:0 0 auto;width:32px;height:32px;border:0;border-radius:50%;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--muted);font-size:19px;line-height:1;cursor:pointer;transition:background .15s ease,color .15s ease}
+.cm-x:hover,.cm-x:active{background:color-mix(in srgb,#ff453a 18%,transparent);color:#ff453a}
 .tile-lab{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
 .tile-saldo{font-size:12.5px;color:var(--muted);margin-top:2px}
 .tile-saldo b{font-weight:600}
@@ -876,6 +892,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
         <button type="button" class="aj" id="aj-dropbox"><span class="aj-i">☁︎</span><span><b>Dropbox</b><small>Pasta, ligação e App key</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj so-dbx" data-clica="refresh"><span class="aj-i">↻</span><span><b>Atualizar dados</b><small>Ler já o ficheiro mais recente</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="abrir-tags"><span class="aj-i">#</span><span><b>Regras de hashtags</b><small>Que # juntar a cada comerciante</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" id="abrir-comerciantes"><span class="aj-i">◉</span><span><b>Comerciantes</b><small>Criar comerciantes e escolher a capa</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" id="abrir-capas"><span class="aj-i">▣</span><span><b>Imagens e capas</b><small>Fotos para as contas e para os comerciantes</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="nova-lista"><span class="aj-i">★</span><span><b>Nova lista</b><small>Um filtro com nome para os movimentos</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="nova-conta"><span class="aj-i">+</span><span><b>Nova conta</b><small>Acrescentar uma conta manual</small></span><span class="aj-s">›</span></button>
@@ -1022,6 +1039,18 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
     <div class="mf-card plist" id="cp-contas"></div>
     <h3 class="sh-sub">Comerciantes</h3>
     <div class="mf-card plist" id="cp-list"></div>
+  </div>
+</div>
+<div class="sheet-wrap" id="sh-com" hidden>
+  <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+    <div class="mf-top"><button type="button" class="link" data-close>Fechar</button><b id="cm-title">Comerciantes</b><span></span></div>
+    <form class="cm-novo" id="cm-form" autocomplete="off">
+      <input class="search" id="cm-nome" type="text" placeholder="Procurar ou criar comerciante" maxlength="40" aria-label="Nome do comerciante" enterkeyhint="done" autocapitalize="words">
+      <button type="submit" class="mf-save" id="cm-criar" disabled>Criar</button>
+    </form>
+    <p class="msg" id="cm-msg" role="status"></p>
+    <p class="hint">Toca num comerciante para escolher a capa.</p>
+    <div class="mf-card plist" id="cm-list"></div>
   </div>
 </div>
 <div class="sheet-wrap" id="sh-fotos" hidden>
@@ -1191,6 +1220,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800386"></script>
+<script src="app.js?v=1796800387"></script>
 </body>
 </html>

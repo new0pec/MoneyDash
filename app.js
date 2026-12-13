@@ -237,7 +237,7 @@
   const MAN_KEY = 'saldo.manuais';
   const normaliza = o => {
     o = o && typeof o === 'object' ? o : {};
-    return { versao: 1, movimentos: Array.isArray(o.movimentos) ? o.movimentos : [], grupos: o.grupos && typeof o.grupos === 'object' ? o.grupos : {}, contas: Array.isArray(o.contas) ? o.contas : [], saldos: o.saldos && typeof o.saldos === 'object' ? o.saldos : {}, capas: o.capas && typeof o.capas === 'object' ? o.capas : {}, limites: o.limites && typeof o.limites === 'object' ? o.limites : {}, regras: o.regras && typeof o.regras === 'object' ? o.regras : {}, listas: Array.isArray(o.listas) ? o.listas : [], somas: Array.isArray(o.somas) ? o.somas : [], contasOcultas: Array.isArray(o.contasOcultas) ? o.contasOcultas : [], ordemContas: Array.isArray(o.ordemContas) ? o.ordemContas : [], metas: Array.isArray(o.metas) ? o.metas : [], tagsMov: o.tagsMov && typeof o.tagsMov === 'object' ? o.tagsMov : {}, fixosOff: Array.isArray(o.fixosOff) ? o.fixosOff : [] };
+    return { versao: 1, movimentos: Array.isArray(o.movimentos) ? o.movimentos : [], grupos: o.grupos && typeof o.grupos === 'object' ? o.grupos : {}, contas: Array.isArray(o.contas) ? o.contas : [], saldos: o.saldos && typeof o.saldos === 'object' ? o.saldos : {}, capas: o.capas && typeof o.capas === 'object' ? o.capas : {}, limites: o.limites && typeof o.limites === 'object' ? o.limites : {}, regras: o.regras && typeof o.regras === 'object' ? o.regras : {}, listas: Array.isArray(o.listas) ? o.listas : [], somas: Array.isArray(o.somas) ? o.somas : [], contasOcultas: Array.isArray(o.contasOcultas) ? o.contasOcultas : [], ordemContas: Array.isArray(o.ordemContas) ? o.ordemContas : [], metas: Array.isArray(o.metas) ? o.metas : [], tagsMov: o.tagsMov && typeof o.tagsMov === 'object' ? o.tagsMov : {}, fixosOff: Array.isArray(o.fixosOff) ? o.fixosOff : [], comerciantes: Array.isArray(o.comerciantes) ? o.comerciantes : [] };
   };
   function migraNomes(o) {
     o.movimentos.forEach(m => { if (m) m.conta = nomeConta(m.conta); });
@@ -1500,7 +1500,7 @@
   const novoId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const posC = c => { const i = ORDEM_CONTAS.findIndex(re => re.test(c)); return i < 0 ? 99 : i; };
   const listaContas = () => [...new Set(contas().map(c => c.conta).concat(M.contas))].sort((a, b) => posC(a) - posC(b) || a.localeCompare(b, 'pt'));
-  const listaCats = () => [...new Set(S.rows.filter(r => r.tipo !== 'Transferência').map(r => r.categoria))].sort((a, b) => a.localeCompare(b, 'pt'));
+  const listaCats = () => [...new Set(S.rows.filter(r => r.tipo !== 'Transferência').map(r => r.categoria).concat(M.comerciantes || []))].sort((a, b) => a.localeCompare(b, 'pt'));
 
   let toastT;
   function toastAcao(msg, rotulo, fn) {
@@ -2067,7 +2067,7 @@
   // Lista de categorias para escolher capa
   function abrirCapas() {
     const cont = new Map(); for (const r of S.rows) if (r.tipo !== 'Transferência') cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
-    const cats = [...cont].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const cats = [...cont].sort((a, b) => b[1] - a[1]).map(x => x[0]).concat((M.comerciantes || []).filter(c => !cont.has(c)));
     const linhaConta = c => {
       const b = el('button', 'mf-row'), k = 'conta:' + c; b.type = 'button';
       const t = el('span', 'mf-ico', ico(c)); t.style.background = '#0A84FF'; t.style.color = '#fff'; t.style.fontWeight = '700'; aplicaCapa(t, k);
@@ -2136,6 +2136,49 @@
     }
   }
   $('abrir-capas').addEventListener('click', abrirCapas);
+
+  // ---------- Comerciantes: criar novos e escolher a capa de cada um ----------
+  const capaTexto = c => M.capas && M.capas[c] ? 'Com capa' : capaChave(c) ? 'Usa a de ' + capaChave(c).replace(/^conta:/, '') : 'Sem capa';
+  function abrirComerciantes() {
+    const q = $('cm-nome').value.trim().replace(/\s+/g, ' '), qn = semAcento(q);
+    const cont = new Map(); for (const r of S.rows) if (r.tipo !== 'Transferência') cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
+    const todos = listaCats(), existe = !!q && todos.some(c => semAcento(c) === qn);
+    $('cm-criar').disabled = !q || existe;
+    $('cm-msg').textContent = existe ? 'Já existe um comerciante com esse nome.' : '';
+    const linhas = todos.filter(c => !qn || semAcento(c).includes(qn)).map(c => {
+      const n = cont.get(c) || 0, row = el('div', 'mf-row cm-row');
+      const b = el('button', 'cm-abre'); b.type = 'button'; b.setAttribute('aria-label', 'Capa de ' + c);
+      const t = el('span', 'mf-ico', ico(c)); t.style.background = gcol(grupoDe(c, '', 'Despesa')); aplicaCapa(t, c);
+      const lab = el('span', 'cm-lab'); lab.append(el('span', 'mf-lab', c), el('small', null, n ? n + (n === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos'));
+      b.append(t, lab, el('span', 'mf-val', capaTexto(c)), el('span', 'mf-chev', '›'));
+      b.onclick = () => abrirFotos(c, 'Capa de ' + c, abrirComerciantes);
+      row.append(b);
+      if (!n && (M.comerciantes || []).includes(c)) {
+        const x = el('button', 'cm-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Apagar ' + c);
+        x.onclick = () => {
+          if (!window.confirm('Apagar o comerciante ' + c + '?')) return;
+          M.comerciantes = M.comerciantes.filter(v => v !== c); if (M.capas) delete M.capas[c];
+          saveManuais('Comerciante apagado'); abrirComerciantes();
+        };
+        row.append(x);
+      }
+      return row;
+    });
+    if (!linhas.length) linhas.push(el('p', 'empty', q ? 'Nenhum comerciante com esse nome. Toca em Criar.' : 'Ainda não há comerciantes. Escreve um nome em cima para criar o primeiro.'));
+    $('cm-list').replaceChildren(...linhas);
+    abrir('sh-com');
+  }
+  $('abrir-comerciantes').addEventListener('click', () => { $('cm-nome').value = ''; abrirComerciantes(); $('sh-com').querySelector('.sheet').scrollTop = 0; });
+  $('cm-nome').addEventListener('input', abrirComerciantes);
+  $('cm-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const nome = $('cm-nome').value.trim().replace(/\s+/g, ' ');
+    if (!nome || listaCats().some(c => semAcento(c) === semAcento(nome))) return;
+    M.comerciantes = (M.comerciantes || []).concat(nome);
+    $('cm-nome').value = ''; $('cm-nome').blur();
+    saveManuais('Comerciante ' + nome + ' criado'); abrirComerciantes();
+    abrirFotos(nome, 'Capa de ' + nome, abrirComerciantes);
+  });
 
   // ---------- Hashtags, regras por comerciante e listas (filtros guardados) ----------
   const limpaTag = t => String(t || '').replace(/^#+/, '').trim();
