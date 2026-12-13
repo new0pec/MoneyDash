@@ -339,7 +339,26 @@ span.mf-num{color:var(--muted);font-weight:500}
 .fo-sec:first-child{margin-top:0}
 .fo-sec[hidden],.fo-item[hidden]{display:none}
 .fo-vazio{grid-column:1/-1;text-align:center;color:var(--muted);font-size:14px;padding:20px 0}
-#sh-capas,#sh-com,#sh-fotos{z-index:50}
+#sh-capas,#sh-com,#sh-cm1,#sh-fotos{z-index:50}
+.cm-novo{flex-wrap:wrap}
+.cm-tagbox{flex:1 0 100%;max-height:0;opacity:0;overflow:hidden;transform:translateY(-4px);transition:max-height .25s ease,opacity .2s ease,transform .25s ease}
+.cm-tagbox.on{max-height:60px;opacity:1;transform:none}
+.cm-tagbox .search{width:100%;box-sizing:border-box;margin:0;color:var(--fg)}
+.cm-tags{color:var(--ac-ink,var(--ac));font-weight:600}
+.cm1-cab{display:flex;align-items:center;gap:14px;margin:4px 2px 14px}
+.cm1-ico.mf-ico{width:56px;height:56px;border-radius:16px;font-size:22px;color:#fff;font-weight:700;flex:0 0 56px}
+.cm1-txt{display:flex;flex-direction:column;min-width:0}
+.cm1-txt b{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm1-txt small{color:var(--muted);font-size:13px;margin-top:2px}
+#cm1-capa{padding-left:2px;padding-right:2px}
+.cm1-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.cm1-chip{animation:cmChip .22s ease both}
+@keyframes cmChip{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.cm1-vazio{margin:0;color:var(--muted);font-size:14px}
+.cm1-sug{margin:2px 0 10px}
+.cm1-sug .lchip{font-weight:500}
+#sh-cm1 .hint{margin:0 2px}
+@media (prefers-reduced-motion:reduce){.cm-tagbox,.cm1-chip{transition:none;animation:none}}
 .cm-novo{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .cm-novo .search{flex:1;min-width:0;margin-bottom:0;color:var(--fg)}
 .cm-novo .mf-save{flex:0 0 auto;transition:opacity .2s ease,transform .15s ease}
@@ -1050,10 +1069,26 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
     <form class="cm-novo" id="cm-form" autocomplete="off">
       <input class="search" id="cm-nome" type="text" placeholder="Procurar ou criar comerciante" maxlength="40" aria-label="Nome do comerciante" enterkeyhint="done" autocapitalize="words">
       <button type="submit" class="mf-save" id="cm-criar" disabled>Criar</button>
+      <div class="cm-tagbox" id="cm-tagbox"><input class="search" id="cm-tag" type="text" list="dl-tags" placeholder="#Hashtag (opcional), por exemplo #Groceries" maxlength="80" aria-label="Hashtag do comerciante novo" enterkeyhint="done" autocapitalize="words" tabindex="-1"></div>
     </form>
     <p class="msg" id="cm-msg" role="status"></p>
-    <p class="hint">Toca num comerciante para escolher a capa.</p>
+    <p class="hint">Toca num comerciante para mudar a capa e as hashtags.</p>
     <div class="mf-card plist" id="cm-list"></div>
+  </div>
+</div>
+<div class="sheet-wrap" id="sh-cm1" hidden>
+  <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="cm1-nome">
+    <div class="mf-top"><button type="button" class="link" id="cm1-voltar">Voltar</button><b>Comerciante</b><span></span></div>
+    <div class="cm1-cab"><span class="mf-ico cm1-ico" id="cm1-ico" aria-hidden="true"></span><span class="cm1-txt"><b id="cm1-nome"></b><small id="cm1-n"></small></span></div>
+    <div class="mf-card plist"><button type="button" class="mf-row" id="cm1-capa"><span class="mf-lab">Capa</span><span class="mf-val" id="cm1-capa-val"></span><span class="mf-chev">›</span></button></div>
+    <h3 class="sh-sub">Hashtags</h3>
+    <div class="cm1-tags" id="cm1-tags"></div>
+    <form class="cm-novo" id="cm1-form" autocomplete="off">
+      <input class="search" id="cm1-tag" type="text" list="dl-tags" placeholder="Nova hashtag, por exemplo #Groceries" maxlength="80" aria-label="Nova hashtag" enterkeyhint="done" autocapitalize="words">
+      <button type="submit" class="mf-save" id="cm1-add" disabled>Juntar</button>
+    </form>
+    <div class="lchips wrap cm1-sug" id="cm1-sug"></div>
+    <p class="hint">Todos os movimentos deste comerciante, antigos e novos, ficam com estas hashtags.</p>
   </div>
 </div>
 <div class="sheet-wrap" id="sh-fotos" hidden>
@@ -1223,6 +1258,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800389"></script>
+<script src="app.js?v=1796800390"></script>
 </body>
 </html>

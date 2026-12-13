@@ -2225,19 +2225,24 @@
     const todos = listaCats(), existe = !!q && todos.some(c => semAcento(c) === qn);
     $('cm-criar').disabled = !q || existe;
     $('cm-msg').textContent = existe ? 'Já existe um comerciante com esse nome.' : '';
+    // a hashtag só aparece quando há um nome novo para criar
+    $('cm-tagbox').classList.toggle('on', !!q && !existe); $('cm-tag').tabIndex = q && !existe ? 0 : -1;
+    $('dl-tags').replaceChildren(...todasTags().map(t => new Option('#' + t)));
     const linhas = todos.filter(c => !qn || semAcento(c).includes(qn)).map(c => {
       const n = cont.get(c) || 0, row = el('div', 'mf-row cm-row');
-      const b = el('button', 'cm-abre'); b.type = 'button'; b.setAttribute('aria-label', 'Capa de ' + c);
+      const b = el('button', 'cm-abre'); b.type = 'button'; b.setAttribute('aria-label', c);
       const t = el('span', 'mf-ico', ico(c)); t.style.background = gcol(grupoDe(c, '', 'Despesa')); aplicaCapa(t, c);
-      const lab = el('span', 'cm-lab'); lab.append(el('span', 'mf-lab', c), el('small', null, n ? n + (n === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos'));
+      const tags = tagsCom(c), sub = el('small', null, n ? n + (n === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos');
+      if (tags.length) sub.append(' · ', el('span', 'cm-tags', tags.map(x => '#' + x).join(' ')));
+      const lab = el('span', 'cm-lab'); lab.append(el('span', 'mf-lab', c), sub);
       b.append(t, lab, el('span', 'mf-val', estadoCapa(c)), el('span', 'mf-chev', '›'));
-      b.onclick = () => abrirFotos(c, 'Capa de ' + c, abrirComerciantes);
+      b.onclick = () => abrirCm1(c);
       row.append(b);
       if (!n && (M.comerciantes || []).includes(c)) {
         const x = el('button', 'cm-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Apagar ' + c);
         x.onclick = () => {
           if (!window.confirm('Apagar o comerciante ' + c + '?')) return;
-          M.comerciantes = M.comerciantes.filter(v => v !== c); if (M.capas) delete M.capas[c];
+          M.comerciantes = M.comerciantes.filter(v => v !== c); if (M.capas) delete M.capas[c]; if (M.regras) delete M.regras[c];
           saveManuais('Comerciante apagado'); abrirComerciantes();
         };
         row.append(x);
@@ -2248,17 +2253,61 @@
     $('cm-list').replaceChildren(...linhas);
     abrir('sh-com');
   }
-  $('abrir-comerciantes').addEventListener('click', () => { $('cm-nome').value = ''; abrirComerciantes(); $('sh-com').querySelector('.sheet').scrollTop = 0; });
+  $('abrir-comerciantes').addEventListener('click', () => { $('cm-nome').value = ''; $('cm-tag').value = ''; abrirComerciantes(); $('sh-com').querySelector('.sheet').scrollTop = 0; });
   $('cm-nome').addEventListener('input', abrirComerciantes);
   $('cm-form').addEventListener('submit', e => {
     e.preventDefault();
     const nome = $('cm-nome').value.trim().replace(/\s+/g, ' ');
     if (!nome || listaCats().some(c => semAcento(c) === semAcento(nome))) return;
+    const tags = partirTags($('cm-tag').value);
     M.comerciantes = (M.comerciantes || []).concat(nome);
-    $('cm-nome').value = ''; $('cm-nome').blur();
-    saveManuais('Comerciante ' + nome + ' criado'); abrirComerciantes();
-    abrirFotos(nome, 'Capa de ' + nome, abrirComerciantes);
+    if (tags.length) { M.regras = M.regras || {}; M.regras[nome] = tags; }
+    $('cm-nome').value = ''; $('cm-tag').value = ''; document.activeElement && document.activeElement.blur();
+    saveManuais('Comerciante ' + nome + ' criado' + (tags.length ? ' com ' + tags.map(t => '#' + t).join(' ') : '')); abrirComerciantes();
+    abrirFotos(nome, 'Capa de ' + nome, () => abrirCm1(nome));
   });
+
+  // Hashtags de um comerciante: "#Groceries, #Food" ou "Groceries" → ['Groceries', 'Food'], com a grafia já usada
+  const partirTags = txt => {
+    const ja = todasTags();
+    return [...new Set(String(txt || '').split(/[,#]+/).map(limpaTag).map(t => t.replace(/\s+/g, ' ')).filter(Boolean)
+      .map(t => ja.find(x => x.toLowerCase() === t.toLowerCase()) || t))];
+  };
+  const tagsCom = c => ((M.regras && M.regras[c]) || []).map(limpaTag).filter(Boolean);
+
+  // Página de um comerciante: capa e hashtags
+  let CM1 = null;
+  function abrirCm1(c) {
+    CM1 = c;
+    const cont = S.rows.filter(r => r.categoria === c && r.tipo !== 'Transferência').length;
+    const ic = $('cm1-ico'); ic.className = 'mf-ico cm1-ico'; ic.textContent = ico(c); ic.style.background = gcol(grupoDe(c, '', 'Despesa')); aplicaCapa(ic, c);
+    $('cm1-nome').textContent = c; $('cm1-n').textContent = cont ? cont + (cont === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos';
+    $('cm1-capa-val').textContent = estadoCapa(c);
+    const tags = tagsCom(c);
+    $('cm1-tags').replaceChildren(...(tags.length ? tags.map(t => {
+      const b = el('button', 'lchip on cm1-chip'); b.type = 'button'; b.setAttribute('aria-label', 'Tirar #' + t);
+      b.append('#' + t, el('span', 'x', '×'));
+      b.onclick = () => { M.regras[c] = tags.filter(v => v !== t); if (!M.regras[c].length) delete M.regras[c]; saveManuais('#' + t + ' tirada de ' + c); abrirCm1(c); };
+      return b;
+    }) : [el('p', 'cm1-vazio', 'Ainda sem hashtags.')]));
+    // sugestões: as hashtags mais usadas que este comerciante ainda não tem
+    const sug = todasTags().filter(t => !tags.some(x => x.toLowerCase() === t.toLowerCase())).slice(0, 10);
+    $('cm1-sug').replaceChildren(...sug.map(t => { const b = el('button', 'lchip', '+ #' + t); b.type = 'button'; b.onclick = () => juntaTags(c, [t]); return b; }));
+    $('cm1-sug').hidden = !sug.length;
+    $('dl-tags').replaceChildren(...todasTags().map(t => new Option('#' + t)));
+    $('cm1-add').disabled = !partirTags($('cm1-tag').value).length;
+    abrir('sh-cm1');
+  }
+  function juntaTags(c, novas) {
+    if (!novas.length) return;
+    M.regras = M.regras || {}; M.regras[c] = [...new Set(tagsCom(c).concat(novas))];
+    $('cm1-tag').value = '';
+    saveManuais('Todos os movimentos de ' + c + ' passam a ter ' + novas.map(t => '#' + t).join(' ')); abrirCm1(c);
+  }
+  $('cm1-tag').addEventListener('input', () => { $('cm1-add').disabled = !partirTags($('cm1-tag').value).length; });
+  $('cm1-form').addEventListener('submit', e => { e.preventDefault(); if (CM1) juntaTags(CM1, partirTags($('cm1-tag').value)); });
+  $('cm1-capa').addEventListener('click', () => { if (CM1) abrirFotos(CM1, 'Capa de ' + CM1, () => abrirCm1(CM1)); });
+  $('cm1-voltar').addEventListener('click', () => { fechar('sh-cm1'); $('cm1-tag').value = ''; abrirComerciantes(); });
 
   // ---------- Hashtags, regras por comerciante e listas (filtros guardados) ----------
   const limpaTag = t => String(t || '').replace(/^#+/, '').trim();
