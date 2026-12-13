@@ -18,13 +18,18 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const res = await fetch(req);
+      // no-cache: confirma sempre com o servidor, para nunca ficar presa uma cópia velha ou estragada
+      const res = await fetch(req, { cache: 'no-cache' });
+      // durante uma publicação o GitHub pode servir um ficheiro vazio: nesse caso usa a última cópia boa
+      if (res.ok && /(\.js|\.html|\/)$/.test(url.pathname) && !(await res.clone().arrayBuffer()).byteLength) throw new Error('ficheiro vazio');
       // guarda sem o ?v=… para a cache não crescer a cada versão
       if (res && res.ok) cache.put(url.origin + url.pathname, res.clone()).catch(() => {});
       return res;
     } catch (err) {
       const hit = await cache.match(req, { ignoreSearch: true });
-      if (hit) return hit;
+      if (hit && (await hit.clone().arrayBuffer()).byteLength) return hit;
+      // sem cópia boa: pede outra vez diretamente ao servidor, sem nenhuma cache pelo meio
+      if (err && err.message === 'ficheiro vazio') { try { const r2 = await fetch(req, { cache: 'reload' }); if (r2.ok) return r2; } catch (e) {} }
       if (req.mode === 'navigate') return (await cache.match('index.html')) || Response.error();
       return Response.error();
     }
