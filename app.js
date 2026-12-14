@@ -2019,6 +2019,61 @@
     let melhor = null; for (const [k, id] of logoIdx) if (k.length >= 4 && n.startsWith(k) && (!melhor || k.length > melhor[0].length)) melhor = [k, id];
     return melhor ? melhor[1] : null;
   }
+  // Ícones genéricos (logos/genericos/*.svg): quando não há logótipo da marca, escolhe um pelo tipo de gasto,
+  // olhando primeiro para as hashtags do comerciante (#Groceries → Supermercado) e depois para o nome.
+  const GENERICOS = [
+    ['Supermercado', 'groceries grocery supermercado supermercados super hipermercado mercearia minimercado mercado continente pingo lidl aldi mercadona minipreco intermarche auchan jumbo froiz spar amanhecer meusuper'],
+    ['Casa', 'rent renda rendas casa home house habitacao housing condominio hipoteca mortgage apartamento'],
+    ['Transporte', 'transporte transportes transport uber bolt taxi cabify freenow metro comboio comboios cp carris autocarro autocarros bus train mobilidade navegante trotinete'],
+    ['Combustível', 'combustivel combustiveis gasolina gasoleo fuel galp repsol bp cepsa prio abastecimento'],
+    ['Restaurante', 'restaurante restaurantes restaurant restauracao jantar almoco food comida mcdonalds burger pizza sushi glovo ubereats takeaway kfc'],
+    ['Café', 'cafe cafes coffee pastelaria padaria bakery starbucks'],
+    ['Bar', 'bar bares pub cerveja beer drinks bebidas discoteca'],
+    ['Farmácia', 'farmacia farmacias pharmacy medicamentos'],
+    ['Saúde', 'saude health medico medica doctor hospital clinica dentista consulta consultas analises optica oculista cuf'],
+    ['Telemóvel', 'telemovel telefone phone mobile meo nos vodafone nowo digi uzo moche woo'],
+    ['Internet', 'internet wifi fibra net tv'],
+    ['Eletricidade', 'eletricidade electricidade luz energia edp endesa goldenergy iberdrola electricity power gas'],
+    ['Água', 'agua water epal aguas'],
+    ['Transferência', 'transferencia transferencias transfer mbway'],
+    ['Salário', 'salario ordenado vencimento salary payroll income rendimento rendimentos subsidio'],
+    ['Multibanco', 'multibanco atm levantamento levantamentos cash withdrawal numerario'],
+    ['Carteira', 'carteira wallet dinheiro money poupanca poupancas savings'],
+    ['Ginásio', 'ginasio gym fitness desporto sport sports crossfit padel yoga pilates piscina solinca'],
+    ['Roupa', 'roupa clothes clothing vestuario zara primark mango pullbear bershka sapatos shoes moda fashion shein'],
+    ['Compras', 'compras shopping loja lojas store amazon aliexpress temu fnac worten online'],
+    ['Educação', 'educacao education escola school universidade propinas curso cursos livros books creche colegio filhos kids criancas'],
+    ['Viagens', 'viagens viagem travel ferias holidays holiday hotel hoteis airbnb booking voo voos flight flights ryanair easyjet'],
+    ['Lazer', 'lazer leisure cinema cinemas teatro concerto concertos bilhetes tickets entretenimento entertainment jogos games museu'],
+    ['Subscrições', 'subscricoes subscricao subscription subscriptions streaming netflix spotify disney hbo primevideo youtube icloud chatgpt'],
+    ['Animais', 'animais animal pets pet veterinario vet cao gato dog petshop zooplus'],
+    ['Estacionamento', 'estacionamento parking parque portagem portagens tolls viaverde emel'],
+    ['Seguros', 'seguro seguros insurance fidelidade allianz tranquilidade ageas generali'],
+    ['Impostos', 'impostos imposto taxes tax financas irs iuc imi segurancasocial'],
+    ['Beleza', 'beleza beauty cabeleireiro barbeiro barber unhas nails estetica spa cosmetica sephora perfumaria'],
+    ['Presentes', 'presentes presente gifts gift prendas prenda aniversario natal doacao donation'],
+    ['Obras', 'obras reparacao reparacoes manutencao bricolage leroy leroymerlin aki maxmat canalizador eletricista repairs diy'],
+  ].map(([n, k]) => ({ n, f: 'genericos/' + n + '.svg', k: k.split(' ') }));
+  const genPalavras = t => String(t || '').replace(/([a-z])([A-Z])/g, '$1 $2').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const genCache = new Map();
+  function genAuto(cat) {
+    const nome = String(cat || '').replace(/^conta:/, ''), tags = (M.regras && M.regras[cat]) || [];
+    const chave = nome + '|' + tags.join(' ');
+    if (genCache.has(chave)) return genCache.get(chave);
+    // por ordem: cada hashtag inteira e as palavras dela, depois o nome inteiro e as palavras dele
+    const fichas = [];
+    for (const t of tags.concat(nome)) { const p = genPalavras(t); fichas.push(p.replace(/[^a-z0-9]/g, '')); fichas.push(...p.split(/[^a-z0-9]+/)); }
+    let r = null;
+    for (const w of fichas) {
+      if (!w) continue;
+      const g = GENERICOS.find(x => x.k.some(k => w === k || (k.length >= 5 && w.startsWith(k))));
+      if (g) { r = g.f; break; }
+    }
+    if (genCache.size > 2000) genCache.clear();
+    genCache.set(chave, r); return r;
+  }
+  // a imagem que aparece sozinha: o logótipo da marca e, se não houver, um ícone genérico
+  const capaAuto = cat => logoAuto(cat) || genAuto(cat);
   const SEM_CAPA = 'nenhuma'; // capa tirada à mão: nem o logótipo automático aparece
   const imgDe = p => {
     p = String(p || '');
@@ -2033,14 +2088,14 @@
     const k = capaChave(cat);
     if (k && M.capas[k] === SEM_CAPA) return null;
     const u = k ? imgDe(M.capas[k]) : null; if (u) return u;
-    const a = logoAuto(cat); return a ? logoUrl(a) : null;
+    const a = capaAuto(cat); return a ? logoUrl(a) : null;
   };
   const estadoCapa = c => {
     const v = M.capas && M.capas[c];
     if (v === SEM_CAPA) return 'Sem capa';
     if (v) return v.startsWith('logo:') ? logoNome(v.slice(5)) : 'Com capa';
     const k = capaChave(c); if (k && M.capas[k] !== SEM_CAPA) return 'Usa a de ' + k.replace(/^conta:/, '');
-    return logoAuto(c) ? 'Logótipo automático' : 'Sem capa';
+    return logoAuto(c) ? 'Logótipo automático' : genAuto(c) ? 'Ícone automático · ' + logoNome(genAuto(c)) : 'Sem capa';
   };
   // Põe a capa (se houver) dentro de um ícone; senão deixa a inicial colorida
   function aplicaCapa(elIco, cat) {
@@ -2124,16 +2179,25 @@
       b.onclick = () => { M.capas = M.capas || {}; M.capas[cat] = 'logo:' + id; fechar('sh-fotos'); volta(); saveManuais('Imagem de ' + nomeC + ' guardada'); };
       return b;
     });
-    const secMinhas = el('p', 'fo-sec', 'As tuas fotos'), secLogos = el('p', 'fo-sec', 'Logótipos');
+    // ícones genéricos: o atual e o automático primeiro
+    const gAuto = genAuto(cat), gPont = g => (atual === 'logo:' + g.f ? 2 : 0) + (gAuto === g.f ? 1 : 0);
+    const gens = GENERICOS.slice().sort((x, y) => gPont(y) - gPont(x)).map(g => {
+      const on = atual === 'logo:' + g.f;
+      const b = el('button', 'fo-item' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', g.n); b.dataset.n = semAcento(g.n + ' ' + g.k.join(' '));
+      b.append(fotoQuadro(logoUrl(g.f)), el('span', 'fo-nome', g.n));
+      b.onclick = () => { M.capas = M.capas || {}; M.capas[cat] = 'logo:' + g.f; fechar('sh-fotos'); volta(); saveManuais('Imagem de ' + nomeC + ' guardada'); };
+      return b;
+    });
+    const secMinhas = el('p', 'fo-sec', 'As tuas fotos'), secGen = el('p', 'fo-sec', 'Genéricos'), secLogos = el('p', 'fo-sec', 'Logótipos');
     const vazio = el('p', 'fo-vazio', 'Nenhuma imagem com esse nome.'); vazio.hidden = true;
-    grelha.replaceChildren(secMinhas, nova, inp, ...botoes, secLogos, ...logos, vazio);
+    grelha.replaceChildren(secMinhas, nova, inp, ...botoes, secGen, ...gens, secLogos, ...logos, vazio);
     $('fo-msg').textContent = '';
     busca.hidden = false;
-    const todos = botoes.concat(logos);
+    const todos = botoes.concat(gens, logos);
     busca.oninput = () => {
-      const qq = semAcento(busca.value.trim()); let n = 0, nl = 0;
-      for (const b of todos) { const v = !qq || b.dataset.n.includes(qq); b.hidden = !v; if (v) { n++; if (logos.includes(b)) nl++; } }
-      secLogos.hidden = !nl; nova.hidden = secMinhas.hidden = !!qq && n - nl === 0; vazio.hidden = n > 0; grelha.scrollTop = 0;
+      const qq = semAcento(busca.value.trim()); let n = 0, nl = 0, ng = 0;
+      for (const b of todos) { const v = !qq || b.dataset.n.includes(qq); b.hidden = !v; if (v) { n++; if (logos.includes(b)) nl++; else if (gens.includes(b)) ng++; } }
+      secLogos.hidden = !nl; secGen.hidden = !ng; nova.hidden = secMinhas.hidden = !!qq && n - nl - ng === 0; vazio.hidden = n > 0; grelha.scrollTop = 0;
     };
   }
 
@@ -2165,7 +2229,7 @@
     $('fo-title').textContent = titulo || 'Capa de ' + cat; $('fo-msg').textContent = '';
     const grelha = $('fo-grid'), busca = $('fo-busca'); grelha.replaceChildren(); busca.value = ''; busca.hidden = true;
     const guardada = M.capas && M.capas[cat], atual = guardada === SEM_CAPA ? null : guardada;
-    const auto = !guardada ? logoAuto(cat) : null;
+    const auto = !guardada ? capaAuto(cat) : null;
     // Cabeçalho: imagem atual + botão para tirar
     const cab = $('fo-cab'), urlAtual = atual ? (imgDe(atual) || fotosThumbs[atual.toLowerCase()]) : auto ? logoUrl(auto) : null;
     const qAtual = fotoQuadro(urlAtual);
@@ -2176,7 +2240,7 @@
     if (atual || auto) {
       const t = el('button', 'fo-tirar', 'Tirar'); t.type = 'button';
       // sem isto, um logótipo automático voltava a aparecer
-      t.onclick = () => { M.capas = M.capas || {}; if (logoAuto(cat)) M.capas[cat] = SEM_CAPA; else delete M.capas[cat]; fechar('sh-fotos'); volta(); saveManuais('Imagem removida'); };
+      t.onclick = () => { M.capas = M.capas || {}; if (capaAuto(cat)) M.capas[cat] = SEM_CAPA; else delete M.capas[cat]; fechar('sh-fotos'); volta(); saveManuais('Imagem removida'); };
       partesCab.push(t);
     }
     cab.replaceChildren(...partesCab);
