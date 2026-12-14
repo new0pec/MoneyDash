@@ -1697,10 +1697,11 @@
 
   $('f-conta-btn').addEventListener('click', () => pick({ titulo: 'Conta', atual: F.conta, criar: true,
     opcoes: listaContas().map((c, i) => ({ v: c, label: c, cor: COLORS[i % COLORS.length] })),
-    fim: (v, nova) => { F.conta = v; if (nova && !M.contas.includes(v)) M.contas.push(v); } }));
+    fim: (v, nova) => { F.conta = v; if (nova && !M.contas.includes(v)) { M.contas.push(v); saveManuais('Conta ' + v + ' criada'); } } }));
   $('f-cat-btn').addEventListener('click', () => pick({ titulo: 'Categoria', atual: F.categoria, criar: true,
     opcoes: listaCats().map(c => ({ v: c, label: c, cor: gcol(grupoDe(c, '', F.tipo === 'Transferência' ? 'Despesa' : F.tipo)) })),
-    fim: v => { F.categoria = v; } }));
+    // uma categoria criada aqui fica logo guardada (antes só existia se o movimento fosse gravado)
+    fim: (v, nova) => { F.categoria = v; if (nova && !listaCats().some(c => c.toLowerCase() === v.toLowerCase())) { M.comerciantes = (M.comerciantes || []).concat(v); saveManuais('Categoria ' + v + ' criada'); } } }));
   $('f-etq-btn').addEventListener('click', () => {
     const todas = todasTags();
     pick({ titulo: 'Hashtags', multi: true, criar: true, atual: String(F.etiquetas || '').split(',').map(x => x.trim()).filter(Boolean),
