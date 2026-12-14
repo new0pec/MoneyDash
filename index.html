@@ -191,6 +191,35 @@ html[data-esc=light] .mf-tipos button{--tipo-bg:#d1d1d6;color:#1c1c1e}
 .mf-chev{color:var(--muted);font-size:20px;line-height:1;margin-left:2px}
 .mf-pills{margin-left:auto;display:flex;gap:6px;min-width:0}
 .mf-pill{border:0;border-radius:8px;padding:6px 8px;font-size:14px;background:color-mix(in srgb,var(--fg) 10%,transparent);color:var(--fg);min-width:0}
+/* Calendário próprio do formulário (abre por baixo da linha Data) */
+.dp-pill{cursor:pointer;font-weight:500;min-width:76px;text-align:center;transition:background .2s,color .2s}
+.dp-pill[aria-expanded=true]{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac-ink,var(--ac))}
+.dp{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s var(--ease,ease)}
+.dp.open{grid-template-rows:1fr}
+.dp-in{overflow:hidden;min-height:0}
+.dp-box{border-bottom:1px solid var(--line);padding:2px 0 4px;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .3s var(--ease,ease)}
+.dp.open .dp-box{opacity:1;transform:none}
+.dp-cab{display:flex;align-items:center;justify-content:space-between;padding:8px 0 4px}
+.dp-cab b{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.dp-nav{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--ac-ink,var(--ac));display:grid;place-items:center;cursor:pointer;transition:background .15s,transform .15s}
+.dp-nav:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}.dp-nav:active{transform:scale(.9)}
+.dp-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dp-sem,.dp-dias{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.dp-sem span{font-size:12px;font-weight:600;color:var(--muted);padding:4px 0 6px}
+.dp-dias{row-gap:2px}
+.dp-dias button{width:100%;max-width:40px;aspect-ratio:1;justify-self:center;border:0;border-radius:50%;background:transparent;color:var(--fg);font-size:16px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+.dp-dias button:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.dp-dias button:active{transform:scale(.9)}
+.dp-dias button.hoje{color:var(--ac-ink,var(--ac));font-weight:700}
+.dp-dias button.on{background:var(--ac);color:var(--ac-txt,#fff);font-weight:600}
+.dp-dias.anim{animation:dpEntra .28s var(--ease,ease)}
+@keyframes dpEntra{from{opacity:0;transform:translateX(var(--dx,0))}to{opacity:1;transform:none}}
+.dp-atalhos{display:flex;gap:8px;justify-content:center;padding:10px 0 8px}
+.dp-atalhos button{border:0;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:500;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg);cursor:pointer;transition:background .15s,transform .15s}
+.dp-atalhos button.on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac-ink,var(--ac))}
+.dp-atalhos button:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){.dp,.dp-box{transition:none}.dp-dias.anim{animation:none}}
+
 .mf-in{flex:1;border:0;background:transparent;font-size:16px;outline:none;min-width:0;padding:4px 0}
 .mf-in::placeholder{color:var(--muted)}
 .mf-del{display:block;width:100%;border:0;border-radius:14px;padding:13px;font-size:16px;font-weight:600;color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,transparent);cursor:pointer}
@@ -983,7 +1012,8 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
     <div class="mf-card"><button type="button" class="mf-row" id="f-conta-btn"><span class="mf-ico" style="background:#30B0C7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg></span><span class="mf-lab">Conta</span><span class="mf-val" id="f-conta">—</span><span class="mf-chev">›</span></button></div>
 
     <div class="mf-card">
-      <div class="mf-row"><span class="mf-ico" style="background:#FF453A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></span><span class="mf-lab">Data</span><span class="mf-pills"><input type="date" id="f-data" class="mf-pill" aria-label="Data"><input type="time" id="f-hora" class="mf-pill" aria-label="Hora"></span></div>
+      <div class="mf-row"><span class="mf-ico" style="background:#FF453A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></span><span class="mf-lab">Data</span><span class="mf-pills"><input type="hidden" id="f-data"><button type="button" class="mf-pill dp-pill" id="f-data-btn" aria-expanded="false" aria-controls="dp" aria-label="Data">Hoje</button><input type="time" id="f-hora" class="mf-pill" aria-label="Hora"></span></div>
+      <div class="dp" id="dp"><div class="dp-in"><div class="dp-box"><div class="dp-cab"><button type="button" class="dp-nav" id="dp-ant" aria-label="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="dp-mes" aria-live="polite"></b><button type="button" class="dp-nav" id="dp-seg" aria-label="Mês seguinte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="dp-sem" aria-hidden="true"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div><div class="dp-dias" id="dp-dias"></div><div class="dp-atalhos"><button type="button" data-dp="-1">Ontem</button><button type="button" data-dp="0">Hoje</button><button type="button" data-dp="1">Amanhã</button></div></div></div></div>
       <button type="button" class="mf-row" id="f-rep-btn"><span class="mf-ico" style="background:#BF5AF2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4"/></svg></span><span class="mf-lab">Repetir</span><span class="mf-val" id="f-rep">Nunca</span><span class="mf-chev">›</span></button>
     </div>
 
@@ -1258,6 +1288,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800393"></script>
+<script src="app.js?v=1796800394"></script>
 </body>
 </html>

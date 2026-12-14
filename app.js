@@ -1579,6 +1579,61 @@
     else { ic.textContent = ''; ic.style.background = ''; ic.classList.remove('cheio'); }
   }
   $('f-tipo').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { F.tipo = b.dataset.v; fDesenha(); }));
+  // ---------- Calendário do formulário (substitui o seletor de data do sistema) ----------
+  const DP_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const DP_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const dpIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dpData = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(); };
+  const dpMais = n => { const d = new Date(); d.setDate(d.getDate() + n); return dpIso(d); };
+  let dpVer = null; // primeiro dia do mês que está à vista
+  function dpTexto(iso) {
+    if (iso === dpMais(0)) return 'Hoje';
+    if (iso === dpMais(-1)) return 'Ontem';
+    if (iso === dpMais(1)) return 'Amanhã';
+    const d = dpData(iso);
+    return d.getDate() + ' ' + DP_CURTO[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '');
+  }
+  function dpSet(iso) {
+    $('f-data').value = iso; $('f-data-btn').textContent = dpTexto(iso);
+    const d = dpData(iso); dpVer = new Date(d.getFullYear(), d.getMonth(), 1);
+    if ($('dp').classList.contains('open')) dpDesenha(0);
+  }
+  function dpDesenha(dir) {
+    const sel = $('f-data').value, hj = dpMais(0), y = dpVer.getFullYear(), m = dpVer.getMonth();
+    $('dp-mes').textContent = DP_MESES[m] + ' ' + y;
+    const vazios = (new Date(y, m, 1).getDay() + 6) % 7, dias = new Date(y, m + 1, 0).getDate(), cel = [];
+    for (let i = 0; i < vazios; i++) cel.push(el('span'));
+    for (let d = 1; d <= dias; d++) {
+      const iso = dpIso(new Date(y, m, d)), b = el('button', (iso === sel ? 'on' : '') + (iso === hj ? ' hoje' : ''), String(d));
+      b.type = 'button'; b.dataset.d = iso; b.setAttribute('aria-label', d + ' de ' + DP_MESES[m] + ' de ' + y);
+      if (iso === sel) b.setAttribute('aria-pressed', 'true');
+      cel.push(b);
+    }
+    const g = $('dp-dias'); g.replaceChildren(...cel);
+    for (const b of document.querySelectorAll('.dp-atalhos button')) b.classList.toggle('on', dpMais(+b.dataset.dp) === sel);
+    if (dir) { g.classList.remove('anim'); g.style.setProperty('--dx', (dir > 0 ? 24 : -24) + 'px'); void g.offsetWidth; g.classList.add('anim'); }
+  }
+  function dpAbre(sim) {
+    const dp = $('dp'); sim = sim === undefined ? !dp.classList.contains('open') : sim;
+    if (sim) { const d = dpData($('f-data').value); dpVer = new Date(d.getFullYear(), d.getMonth(), 1); dpDesenha(0); }
+    dp.classList.toggle('open', sim); $('f-data-btn').setAttribute('aria-expanded', String(sim));
+  }
+  const dpMes = n => { dpVer = new Date(dpVer.getFullYear(), dpVer.getMonth() + n, 1); dpDesenha(n); };
+  $('f-data-btn').addEventListener('click', () => dpAbre());
+  $('dp-ant').addEventListener('click', () => dpMes(-1));
+  $('dp-seg').addEventListener('click', () => dpMes(1));
+  $('dp-dias').addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]'); if (!b) return;
+    dpSet(b.dataset.d); setTimeout(() => dpAbre(false), 160);
+  });
+  document.querySelector('.dp-atalhos').addEventListener('click', e => {
+    const b = e.target.closest('button[data-dp]'); if (!b) return;
+    dpSet(dpMais(+b.dataset.dp)); setTimeout(() => dpAbre(false), 160);
+  });
+  // deslizar o dedo para mudar de mês
+  let dpX = null;
+  $('dp-dias').addEventListener('touchstart', e => { dpX = e.touches[0].clientX; }, { passive: true });
+  $('dp-dias').addEventListener('touchend', e => { if (dpX === null) return; const dx = e.changedTouches[0].clientX - dpX; dpX = null; if (Math.abs(dx) > 50) dpMes(dx < 0 ? 1 : -1); }, { passive: true });
   function abrirForm(r, comoNovo) {
     fecharLinhas();
     fEdit = r && r.manual && !comoNovo ? r.id : null;
@@ -1591,7 +1646,7 @@
       repetir: fEdit && base.repetir ? base.repetir : 'nunca'
     });
     const agora = new Date();
-    $('f-data').value = fEdit ? base.data : hoje();
+    dpSet(fEdit ? base.data : hoje()); dpAbre(false);
     $('f-hora').value = fEdit && base.hora ? base.hora : String(agora.getHours()).padStart(2, '0') + ':' + String(agora.getMinutes()).padStart(2, '0');
     $('f-titulo').value = fEdit ? base.titulo || '' : ''; $('f-receb').value = fEdit ? base.recebedor || '' : ''; $('f-uso').value = fEdit ? base.uso || '' : '';
     $('f-del').hidden = !fEdit; $('f-msg').textContent = '';
