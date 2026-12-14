@@ -1577,7 +1577,15 @@
     ic.classList.remove('com-capa');
     if (F.categoria) { ic.textContent = ico(F.categoria); ic.style.background = gcol(grupoDe(F.categoria, F.etiquetas, F.tipo)); ic.classList.add('cheio'); aplicaCapa(ic, F.categoria); }
     else { ic.textContent = ''; ic.style.background = ''; ic.classList.remove('cheio'); }
+    // linha «Ícone»: mostra o ícone da categoria escolhida e deixa mudá-lo aqui mesmo
+    $('f-capa-btn').hidden = !F.categoria;
+    if (F.categoria) {
+      const ci = $('f-capa-ico'); ci.classList.remove('com-capa'); ci.textContent = ico(F.categoria);
+      ci.style.background = gcol(grupoDe(F.categoria, F.etiquetas, F.tipo)); aplicaCapa(ci, F.categoria);
+      const est = estadoCapa(F.categoria); $('f-capa').textContent = est === 'Sem capa' ? 'Escolher' : est;
+    }
   }
+  $('f-capa-btn').addEventListener('click', () => { if (F.categoria) abrirFotos(F.categoria, 'Ícone de ' + F.categoria, fDesenha, { ok: true }); });
   $('f-tipo').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { F.tipo = b.dataset.v; fDesenha(); }));
   // ---------- Calendário do formulário (substitui o seletor de data do sistema) ----------
   const DP_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -1701,7 +1709,7 @@
   $('f-cat-btn').addEventListener('click', () => pick({ titulo: 'Categoria', atual: F.categoria, criar: true,
     opcoes: listaCats().map(c => ({ v: c, label: c, cor: gcol(grupoDe(c, '', F.tipo === 'Transferência' ? 'Despesa' : F.tipo)) })),
     // uma categoria criada aqui fica logo guardada (antes só existia se o movimento fosse gravado)
-    fim: (v, nova) => { F.categoria = v; if (nova && !listaCats().some(c => c.toLowerCase() === v.toLowerCase())) { M.comerciantes = (M.comerciantes || []).concat(v); saveManuais('Categoria ' + v + ' criada'); } } }));
+    fim: (v, nova) => { F.categoria = v; if (nova && !listaCats().some(c => c.toLowerCase() === v.toLowerCase())) { M.comerciantes = (M.comerciantes || []).concat(v); saveManuais('Categoria ' + v + ' criada'); abrirFotos(v, 'Ícone de ' + v, fDesenha, { ok: true }); } } }));
   $('f-etq-btn').addEventListener('click', () => {
     const todas = todasTags();
     pick({ titulo: 'Hashtags', multi: true, criar: true, atual: String(F.etiquetas || '').split(',').map(x => x.trim()).filter(Boolean),
@@ -2281,8 +2289,10 @@
   const nomeFoto = n => String(n || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function fotoQuadro(url) { const q = el('span', 'fo-q'); if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; im.loading = 'lazy'; q.append(im); } return q; }
-  async function abrirFotos(cat, titulo, depois) {
+  async function abrirFotos(cat, titulo, depois, opc) {
     const volta = depois || abrirCapas, nomeC = cat.replace(/^conta:/, ''), eConta = cat.startsWith('conta:');
+    // «OK» só aparece quando se vem do formulário: fica com o ícone que está e volta
+    $('fo-ok').hidden = !(opc && opc.ok); $('fo-ok').onclick = () => { fechar('sh-fotos'); volta(); };
     $('fo-title').textContent = titulo || 'Capa de ' + cat; $('fo-msg').textContent = '';
     const grelha = $('fo-grid'), busca = $('fo-busca'); grelha.replaceChildren(); busca.value = ''; busca.hidden = true;
     const guardada = M.capas && M.capas[cat], atual = guardada === SEM_CAPA ? null : guardada;
