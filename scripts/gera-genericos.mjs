@@ -24,6 +24,7 @@ export const ICONES = [
   ['Água', '#6cc4ff', '#2b7fe0', '<path d="M12 3.8c3.6 4.3 6 7.4 6 10.4a6 6 0 0 1-12 0c0-3 2.4-6.1 6-10.4z"/><path d="M9 14.6a3 3 0 0 0 2.4 2.7"/>'],
   ['Transferência', '#7fa3c9', '#3f6a96', '<path d="M4.5 8h14"/><path d="M15 4.5 18.5 8 15 11.5"/><path d="M19.5 16h-14"/><path d="M9 12.5 5.5 16 9 19.5"/>'],
   ['Salário', '#5ad98f', '#1a9a52', '<rect x="3" y="6.5" width="18" height="11" rx="2.2"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 9.5v0M17.5 14.5v0"/>'],
+  ['Banco', '#6d8fcf', '#284a8c', '<path d="M3.5 9.2 12 4.5l8.5 4.7z"/><path d="M6.5 11.5v5.5M10.2 11.5v5.5M13.8 11.5v5.5M17.5 11.5v5.5"/><path d="M4.5 19.5h15"/>'],
   ['Multibanco', '#8b9bb0', '#4d5d73', '<rect x="3" y="5.5" width="18" height="13" rx="2.4"/><path d="M3 10h18"/><path d="M6.8 14.8h3.4"/>'],
   ['Carteira', '#d0a06c', '#9a6430', '<path d="M17 7.5V6a1.5 1.5 0 0 0-1.5-1.5H6A2 2 0 0 0 4 6.5"/><rect x="4" y="7.5" width="16" height="12" rx="2.2"/><path d="M15.5 13.5h1.4"/>'],
   ['Ginásio', '#b18cff', '#7146e0', '<path d="M6.5 7v10M17.5 7v10"/><path d="M3.8 9.5v5M20.2 9.5v5"/><path d="M6.5 12h11"/>'],

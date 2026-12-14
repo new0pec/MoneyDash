@@ -810,7 +810,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
     <section class="card" id="rapido-card" data-tab="inicio">
       <div class="card-head"><h2>Adicionar rápido</h2></div>
-      <p class="hint" style="margin:-4px 0 10px">Os comerciantes que mais usas. Toca e escreve o valor.</p>
+      <p class="hint" style="margin:-4px 0 10px">As categorias que mais usas. Toca e escreve o valor.</p>
       <div class="rapido" id="rapido"></div>
     </section>
 
@@ -855,7 +855,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
     </section>
 
     <section class="card" id="categorias" data-tab="gastos">
-      <div class="card-head"><h2>Comerciantes</h2><span class="ch-acoes"><span id="filtroGrupo"></span></span></div>
+      <div class="card-head"><h2>Categorias</h2><span class="ch-acoes"><span id="filtroGrupo"></span></span></div>
       <div class="cats" id="cats"></div>
     </section>
 
@@ -895,7 +895,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
     <section class="card" id="movimentos" data-tab="movimentos">
       <div class="card-head"><h2>Movimentos</h2><span id="filtroCat"></span></div>
-      <input class="search" id="search" type="search" placeholder="Procurar movimentos" aria-label="Procurar movimentos por comerciante, hashtag ou conta">
+      <input class="search" id="search" type="search" placeholder="Procurar movimentos" aria-label="Procurar movimentos por categoria, hashtag ou conta">
       <ul class="txlist" id="lista"></ul>
     </section>
 
@@ -913,9 +913,9 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
         <button type="button" class="aj so-dbx" id="abrir-backups"><span class="aj-i">⟲</span><span><b>Cópias de segurança</b><small>Uma cópia por dia no Dropbox. Repor uma anterior</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" id="aj-dropbox"><span class="aj-i">☁︎</span><span><b>Dropbox</b><small>Pasta, ligação e App key</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj so-dbx" data-clica="refresh"><span class="aj-i">↻</span><span><b>Atualizar dados</b><small>Ler já o ficheiro mais recente</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" data-clica="abrir-tags"><span class="aj-i">#</span><span><b>Regras de hashtags</b><small>Que # juntar a cada comerciante</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" id="abrir-comerciantes"><span class="aj-i">◉</span><span><b>Comerciantes</b><small>Criar comerciantes e escolher a capa</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" id="abrir-capas"><span class="aj-i">▣</span><span><b>Imagens e capas</b><small>Fotos para as contas e para os comerciantes</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" data-clica="abrir-tags"><span class="aj-i">#</span><span><b>Regras de hashtags</b><small>Que # juntar a cada categoria</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" id="abrir-comerciantes"><span class="aj-i">◉</span><span><b>Categorias</b><small>Criar categorias e escolher a capa</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" id="abrir-capas"><span class="aj-i">▣</span><span><b>Imagens e capas</b><small>Fotos para as contas e para as categorias</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="nova-lista"><span class="aj-i">★</span><span><b>Nova lista</b><small>Um filtro com nome para os movimentos</small></span><span class="aj-s">›</span></button>
         <button type="button" class="aj" data-clica="nova-conta"><span class="aj-i">+</span><span><b>Nova conta</b><small>Acrescentar uma conta manual</small></span><span class="aj-s">›</span></button>
       </div>
@@ -988,7 +988,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
     </div>
 
     <div class="mf-card">
-      <button type="button" class="mf-row" id="f-cat-btn"><span class="mf-ico" style="background:#0A84FF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="mf-lab">Comerciante</span><span class="mf-val" id="f-cat">Sem</span><span class="mf-chev">›</span></button>
+      <button type="button" class="mf-row" id="f-cat-btn"><span class="mf-ico" style="background:#0A84FF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="mf-lab">Categoria</span><span class="mf-val" id="f-cat">Sem</span><span class="mf-chev">›</span></button>
       <button type="button" class="mf-row" id="f-etq-btn"><span class="mf-ico" style="background:#0A84FF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01"/></svg></span><span class="mf-lab">Hashtags</span><span class="mf-val" id="f-etq">Sem</span><span class="mf-chev">›</span></button>
     </div>
 
@@ -1056,29 +1056,29 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 <div class="sheet-wrap" id="sh-capas" hidden>
   <div class="sheet glass mf" role="dialog" aria-modal="true" aria-label="Capas das categorias">
     <div class="mf-top"><button type="button" class="link" data-close>Fechar</button><b>Capas</b><span></span></div>
-    <p class="hint"><span class="so-dbx">Escolhe uma foto da pasta <b>Photos</b> no Dropbox para cada conta e para cada comerciante.</span><span class="so-local">Escolhe uma foto do iPhone para cada conta e para cada comerciante.</span></p>
+    <p class="hint"><span class="so-dbx">Escolhe uma foto da pasta <b>Photos</b> no Dropbox para cada conta e para cada categoria.</span><span class="so-local">Escolhe uma foto do iPhone para cada conta e para cada categoria.</span></p>
     <h3 class="sh-sub">Contas</h3>
     <div class="mf-card plist" id="cp-contas"></div>
-    <h3 class="sh-sub">Comerciantes</h3>
+    <h3 class="sh-sub">Categorias</h3>
     <div class="mf-card plist" id="cp-list"></div>
   </div>
 </div>
 <div class="sheet-wrap" id="sh-com" hidden>
   <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="cm-title">
-    <div class="mf-top"><button type="button" class="link" data-close>Fechar</button><b id="cm-title">Comerciantes</b><span></span></div>
+    <div class="mf-top"><button type="button" class="link" data-close>Fechar</button><b id="cm-title">Categorias</b><span></span></div>
     <form class="cm-novo" id="cm-form" autocomplete="off">
-      <input class="search" id="cm-nome" type="text" placeholder="Procurar ou criar comerciante" maxlength="40" aria-label="Nome do comerciante" enterkeyhint="done" autocapitalize="words">
+      <input class="search" id="cm-nome" type="text" placeholder="Procurar ou criar categoria" maxlength="40" aria-label="Nome da categoria" enterkeyhint="done" autocapitalize="words">
       <button type="submit" class="mf-save" id="cm-criar" disabled>Criar</button>
-      <div class="cm-tagbox" id="cm-tagbox"><input class="search" id="cm-tag" type="text" list="dl-tags" placeholder="#Hashtag (opcional), por exemplo #Groceries" maxlength="80" aria-label="Hashtag do comerciante novo" enterkeyhint="done" autocapitalize="words" tabindex="-1"></div>
+      <div class="cm-tagbox" id="cm-tagbox"><input class="search" id="cm-tag" type="text" list="dl-tags" placeholder="#Hashtag (opcional), por exemplo #Groceries" maxlength="80" aria-label="Hashtag da categoria nova" enterkeyhint="done" autocapitalize="words" tabindex="-1"></div>
     </form>
     <p class="msg" id="cm-msg" role="status"></p>
-    <p class="hint">Toca num comerciante para mudar a capa e as hashtags.</p>
+    <p class="hint">Toca numa categoria para mudar a capa e as hashtags.</p>
     <div class="mf-card plist" id="cm-list"></div>
   </div>
 </div>
 <div class="sheet-wrap" id="sh-cm1" hidden>
   <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="cm1-nome">
-    <div class="mf-top"><button type="button" class="link" id="cm1-voltar">Voltar</button><b>Comerciante</b><span></span></div>
+    <div class="mf-top"><button type="button" class="link" id="cm1-voltar">Voltar</button><b>Categoria</b><span></span></div>
     <div class="cm1-cab"><span class="mf-ico cm1-ico" id="cm1-ico" aria-hidden="true"></span><span class="cm1-txt"><b id="cm1-nome"></b><small id="cm1-n"></small></span></div>
     <div class="mf-card plist"><button type="button" class="mf-row" id="cm1-capa"><span class="mf-lab">Capa</span><span class="mf-val" id="cm1-capa-val"></span><span class="mf-chev">›</span></button></div>
     <h3 class="sh-sub">Hashtags</h3>
@@ -1088,7 +1088,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <button type="submit" class="mf-save" id="cm1-add" disabled>Juntar</button>
     </form>
     <div class="lchips wrap cm1-sug" id="cm1-sug"></div>
-    <p class="hint">Todos os movimentos deste comerciante, antigos e novos, ficam com estas hashtags.</p>
+    <p class="hint">Todos os movimentos desta categoria, antigos e novos, ficam com estas hashtags.</p>
   </div>
 </div>
 <div class="sheet-wrap" id="sh-fotos" hidden>
@@ -1104,9 +1104,9 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 <div class="sheet-wrap" id="sh-tags" hidden>
   <div class="sheet glass mf" role="dialog" aria-modal="true" aria-label="Regras de hashtags">
     <div class="mf-top"><button type="button" class="link" data-close>Fechar</button><b>Regras de hashtags</b><span></span></div>
-    <p class="hint">Escolhe um comerciante e a hashtag que os movimentos dele devem ter. Por exemplo, Continente com #Alimentação, ou Farmácia com #Medicamentos. Vale para todos os movimentos, antigos e novos.</p>
+    <p class="hint">Escolhe uma categoria e a hashtag que os movimentos dela devem ter. Por exemplo, Continente com #Alimentação, ou Farmácia com #Medicamentos. Vale para todos os movimentos, antigos e novos.</p>
     <div class="mf-card">
-      <label class="mf-row"><span class="mf-lab">Comerciante</span><select class="mf-in" id="tg-cat" style="text-align:right"></select></label>
+      <label class="mf-row"><span class="mf-lab">Categoria</span><select class="mf-in" id="tg-cat" style="text-align:right"></select></label>
       <label class="mf-row"><span class="mf-lab">Hashtag</span><input class="mf-in" id="tg-tag" list="dl-tags" autocomplete="off" placeholder="#Alimentação" style="text-align:right;font-weight:600"></label>
     </div>
     <p class="msg" id="tg-msg" role="alert"></p>
@@ -1119,11 +1119,11 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 <div class="sheet-wrap" id="sh-lista" hidden>
   <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="ls-title">
     <div class="mf-top"><button type="button" class="link" data-close>Cancelar</button><b id="ls-title">Nova lista</b><button type="button" class="mf-save" id="ls-ok">Guardar</button></div>
-    <p class="hint">Uma lista é um filtro com nome. Mostra os movimentos que tenham qualquer uma das hashtags ou dos comerciantes escolhidos. Se escolheres contas ou o tipo, só entram movimentos dessas contas ou desse tipo.</p>
+    <p class="hint">Uma lista é um filtro com nome. Mostra os movimentos que tenham qualquer uma das hashtags ou das categorias escolhidas. Se escolheres contas ou o tipo, só entram movimentos dessas contas ou desse tipo.</p>
     <div class="mf-card"><label class="mf-row"><span class="mf-lab">Nome</span><input class="mf-in" id="ls-nome" autocomplete="off" placeholder="Supermercado" style="text-align:right;font-weight:600"></label></div>
     <div class="seg" id="ls-tipo" role="group" aria-label="Tipo"><button type="button" data-v="Tudo" class="on">Tudo</button><button type="button" data-v="Despesa">Despesas</button><button type="button" data-v="Receita">Receitas</button></div>
     <h3 class="sh-sub">Hashtags</h3><input class="search chip-search" type="search" data-filtra="ls-tags" placeholder="Procurar hashtag" aria-label="Procurar hashtag" autocomplete="off"><div class="lchips wrap scroll" id="ls-tags"></div>
-    <h3 class="sh-sub">Comerciantes</h3><input class="search chip-search" type="search" data-filtra="ls-cats" placeholder="Procurar comerciante" aria-label="Procurar comerciante" autocomplete="off"><div class="lchips wrap scroll" id="ls-cats"></div>
+    <h3 class="sh-sub">Categorias</h3><input class="search chip-search" type="search" data-filtra="ls-cats" placeholder="Procurar categoria" aria-label="Procurar categoria" autocomplete="off"><div class="lchips wrap scroll" id="ls-cats"></div>
     <h3 class="sh-sub">Contas</h3><div class="lchips wrap" id="ls-contas"></div>
     <p class="msg" id="ls-msg" role="alert"></p>
     <button type="button" class="mf-del" id="ls-del" hidden>Apagar lista</button>
@@ -1258,6 +1258,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800391"></script>
+<script src="app.js?v=1796800393"></script>
 </body>
 </html>

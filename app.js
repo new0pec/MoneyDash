@@ -885,7 +885,7 @@
     for (const c of contas()) if (semAc(c.conta).includes(k)) res.push({ tipo: 'Conta', nome: c.conta, v: 'saldo ' + eur(c.saldo), ir: () => verConta(c.conta) });
     const vt = o => o.d >= o.rc ? eur(o.d) : '+' + eur(o.rc);
     [...tagT].sort((a, b) => (b[1].d + b[1].rc) - (a[1].d + a[1].rc)).slice(0, 6).forEach(([t, o]) => res.push({ tipo: 'Hashtag', nome: '#' + t, v: vt(o), ir: () => { set({ multi: [t], tag: '', lista: '', categoria: '' }); irPara('movimentos'); } }));
-    [...catT].sort((a, b) => (b[1].d + b[1].rc) - (a[1].d + a[1].rc)).slice(0, 6).forEach(([c, o]) => res.push({ tipo: 'Comerciante', nome: c, v: vt(o), ir: () => { set({ categoria: c, multi: [], tag: '', lista: '' }); irPara('movimentos'); } }));
+    [...catT].sort((a, b) => (b[1].d + b[1].rc) - (a[1].d + a[1].rc)).slice(0, 6).forEach(([c, o]) => res.push({ tipo: 'Categoria', nome: c, v: vt(o), ir: () => { set({ categoria: c, multi: [], tag: '', lista: '' }); irPara('movimentos'); } }));
     box.hidden = false;
     if (!res.length) { box.replaceChildren(el('p', 'pg-vazio', 'Nada encontrado.')); return; }
     box.replaceChildren(...res.map(x => {
@@ -1737,7 +1737,7 @@
   $('f-ok').addEventListener('click', () => {
     if (!$('calc').hidden && C) F.valor = String(calcAvalia(C)).replace('.', ',');
     const v = F.valor ? parseFloat(F.valor.replace(',', '.')) : 0; const data = $('f-data').value;
-    const erro = !(v > 0) ? 'Toca em Montante e escreve o valor.' : !/^\d{4}-\d{2}-\d{2}$/.test(data) ? 'Escolhe a data.' : !F.conta ? 'Escolhe a conta.' : !F.categoria ? 'Escolhe o comerciante.' : '';
+    const erro = !(v > 0) ? 'Toca em Montante e escreve o valor.' : !/^\d{4}-\d{2}-\d{2}$/.test(data) ? 'Escolhe a data.' : !F.conta ? 'Escolhe a conta.' : !F.categoria ? 'Escolhe a categoria.' : '';
     if (erro) { $('f-msg').textContent = erro; return; }
     const mov = { data, hora: $('f-hora').value || '', tipo: F.tipo, montante: F.tipo === 'Receita' ? v : -v, conta: F.conta, categoria: F.categoria, etiquetas: F.etiquetas || '',
       repetir: F.repetir && F.repetir !== 'nunca' ? F.repetir : undefined, titulo: $('f-titulo').value.trim() || undefined, recebedor: $('f-receb').value.trim() || undefined, uso: $('f-uso').value.trim() || undefined };
@@ -2037,6 +2037,7 @@
     ['Água', 'agua water epal aguas'],
     ['Transferência', 'transferencia transferencias transfer mbway'],
     ['Salário', 'salario ordenado vencimento salary payroll income rendimento rendimentos subsidio'],
+    ['Banco', 'banco bancos bank banks banking juros comissao comissoes cgd caixageral millennium bcp santander novobanco bpi activobank montepio creditoagricola bankinter'],
     ['Multibanco', 'multibanco atm levantamento levantamentos cash withdrawal numerario'],
     ['Carteira', 'carteira wallet dinheiro money poupanca poupancas savings'],
     ['Ginásio', 'ginasio gym fitness desporto sport sports crossfit padel yoga pilates piscina solinca'],
@@ -2095,7 +2096,7 @@
     if (v === SEM_CAPA) return 'Sem capa';
     if (v) return v.startsWith('logo:') ? logoNome(v.slice(5)) : 'Com capa';
     const k = capaChave(c); if (k && M.capas[k] !== SEM_CAPA) return 'Usa a de ' + k.replace(/^conta:/, '');
-    return logoAuto(c) ? 'Logótipo automático' : genAuto(c) ? 'Ícone automático · ' + logoNome(genAuto(c)) : 'Sem capa';
+    return logoAuto(c) ? 'Logótipo automático' : genAuto(c) ? 'Ícone automático' : 'Sem capa';
   };
   // Põe a capa (se houver) dentro de um ícone; senão deixa a inicial colorida
   function aplicaCapa(elIco, cat) {
@@ -2288,7 +2289,7 @@
     const cont = new Map(); for (const r of S.rows) if (r.tipo !== 'Transferência') cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
     const todos = listaCats(), existe = !!q && todos.some(c => semAcento(c) === qn);
     $('cm-criar').disabled = !q || existe;
-    $('cm-msg').textContent = existe ? 'Já existe um comerciante com esse nome.' : '';
+    $('cm-msg').textContent = existe ? 'Já existe uma categoria com esse nome.' : '';
     // a hashtag só aparece quando há um nome novo para criar
     $('cm-tagbox').classList.toggle('on', !!q && !existe); $('cm-tag').tabIndex = q && !existe ? 0 : -1;
     $('dl-tags').replaceChildren(...todasTags().map(t => new Option('#' + t)));
@@ -2305,15 +2306,15 @@
       if (!n && (M.comerciantes || []).includes(c)) {
         const x = el('button', 'cm-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Apagar ' + c);
         x.onclick = () => {
-          if (!window.confirm('Apagar o comerciante ' + c + '?')) return;
+          if (!window.confirm('Apagar a categoria ' + c + '?')) return;
           M.comerciantes = M.comerciantes.filter(v => v !== c); if (M.capas) delete M.capas[c]; if (M.regras) delete M.regras[c];
-          saveManuais('Comerciante apagado'); abrirComerciantes();
+          saveManuais('Categoria apagada'); abrirComerciantes();
         };
         row.append(x);
       }
       return row;
     });
-    if (!linhas.length) linhas.push(el('p', 'empty', q ? 'Nenhum comerciante com esse nome. Toca em Criar.' : 'Ainda não há comerciantes. Escreve um nome em cima para criar o primeiro.'));
+    if (!linhas.length) linhas.push(el('p', 'empty', q ? 'Nenhuma categoria com esse nome. Toca em Criar.' : 'Ainda não há categorias. Escreve um nome em cima para criar a primeira.'));
     $('cm-list').replaceChildren(...linhas);
     abrir('sh-com');
   }
@@ -2327,7 +2328,7 @@
     M.comerciantes = (M.comerciantes || []).concat(nome);
     if (tags.length) { M.regras = M.regras || {}; M.regras[nome] = tags; }
     $('cm-nome').value = ''; $('cm-tag').value = ''; document.activeElement && document.activeElement.blur();
-    saveManuais('Comerciante ' + nome + ' criado' + (tags.length ? ' com ' + tags.map(t => '#' + t).join(' ') : '')); abrirComerciantes();
+    saveManuais('Categoria ' + nome + ' criada' + (tags.length ? ' com ' + tags.map(t => '#' + t).join(' ') : '')); abrirComerciantes();
     abrirFotos(nome, 'Capa de ' + nome, () => abrirCm1(nome));
   });
 
@@ -2424,14 +2425,14 @@
   // Regras: comerciante (categoria) -> hashtags
   function abrirTags() {
     const cats = listaCats();
-    $('tg-cat').replaceChildren(new Option('Escolhe o comerciante', ''), ...cats.map(c => new Option(c, c)));
+    $('tg-cat').replaceChildren(new Option('Escolhe a categoria', ''), ...cats.map(c => new Option(c, c)));
     $('dl-tags').replaceChildren(...todasTags().map(t => new Option('#' + t)));
     $('tg-tag').value = ''; $('tg-msg').textContent = '';
     desenhaRegras(); abrir('sh-tags');
   }
   function desenhaRegras() {
     const regras = Object.entries(M.regras || {}).filter(([, ts]) => ts && ts.length).sort((a, b) => a[0].localeCompare(b[0], 'pt'));
-    if (!regras.length) { $('tg-list').replaceChildren(el('p', 'empty', 'Ainda não tens regras. Escolhe um comerciante e escreve a hashtag.')); return; }
+    if (!regras.length) { $('tg-list').replaceChildren(el('p', 'empty', 'Ainda não tens regras. Escolhe uma categoria e escreve a hashtag.')); return; }
     $('tg-list').replaceChildren(...regras.flatMap(([cat, ts]) => ts.map(t => {
       const row = el('div', 'mf-row');
       const i = el('span', 'mf-ico', ico(cat)); i.style.background = gcol(grupoDe(cat, '', 'Despesa')); i.style.color = '#fff'; i.style.fontWeight = '700'; aplicaCapa(i, cat);
@@ -2443,7 +2444,7 @@
   }
   $('tg-add').addEventListener('click', () => {
     const cat = $('tg-cat').value, t = limpaTag($('tg-tag').value);
-    if (!cat) { $('tg-msg').textContent = 'Escolhe o comerciante.'; return; }
+    if (!cat) { $('tg-msg').textContent = 'Escolhe a categoria.'; return; }
     if (!t) { $('tg-msg').textContent = 'Escreve a hashtag, por exemplo #Alimentação.'; return; }
     M.regras = M.regras || {}; M.regras[cat] = [...new Set((M.regras[cat] || []).concat(t))];
     $('tg-tag').value = ''; $('tg-msg').textContent = ''; desenhaRegras(); saveManuais('Todos os movimentos de ' + cat + ' passam a ter #' + t);
@@ -2481,7 +2482,7 @@
   $('ls-ok').addEventListener('click', () => {
     const nome = $('ls-nome').value.trim();
     if (!nome) { $('ls-msg').textContent = 'Dá um nome à lista, por exemplo Supermercado.'; return; }
-    if (!LE.tags.size && !LE.cats.size && !LE.contas.size && LE.tipo === 'Tudo') { $('ls-msg').textContent = 'Escolhe pelo menos uma hashtag, comerciante, conta ou tipo.'; return; }
+    if (!LE.tags.size && !LE.cats.size && !LE.contas.size && LE.tipo === 'Tudo') { $('ls-msg').textContent = 'Escolhe pelo menos uma hashtag, categoria, conta ou tipo.'; return; }
     const l = { id: LE.id || novoId(), nome, tipo: LE.tipo, tags: [...LE.tags], cats: [...LE.cats], contas: [...LE.contas] };
     M.listas = (M.listas || []).filter(x => x.id !== l.id).concat(l);
     S.lista = l.id; S.tag = '';
