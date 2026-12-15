@@ -1577,15 +1577,7 @@
     ic.classList.remove('com-capa');
     if (F.categoria) { ic.textContent = ico(F.categoria); ic.style.background = gcol(grupoDe(F.categoria, F.etiquetas, F.tipo)); ic.classList.add('cheio'); aplicaCapa(ic, F.categoria); }
     else { ic.textContent = ''; ic.style.background = ''; ic.classList.remove('cheio'); }
-    // linha «Ícone»: mostra o ícone da categoria escolhida e deixa mudá-lo aqui mesmo
-    $('f-capa-btn').hidden = !F.categoria;
-    if (F.categoria) {
-      const ci = $('f-capa-ico'); ci.classList.remove('com-capa'); ci.textContent = ico(F.categoria);
-      ci.style.background = gcol(grupoDe(F.categoria, F.etiquetas, F.tipo)); aplicaCapa(ci, F.categoria);
-      const est = estadoCapa(F.categoria); $('f-capa').textContent = est === 'Sem capa' ? 'Escolher' : est;
-    }
   }
-  $('f-capa-btn').addEventListener('click', () => { if (F.categoria) abrirFotos(F.categoria, 'Ícone de ' + F.categoria, fDesenha, { ok: true }); });
   $('f-tipo').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { F.tipo = b.dataset.v; fDesenha(); }));
   // ---------- Calendário do formulário (substitui o seletor de data do sistema) ----------
   const DP_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -1683,7 +1675,15 @@
       b.onclick = () => escolhe(o.v);
       return b;
     });
-    if (P.criar && q && !P.opcoes.some(o => o.label.toLowerCase() === ql)) {
+    if (P.novo) {
+      // categorias: abre a folha «Nova categoria» (nome, ícone e hashtags no mesmo sítio)
+      const b = el('button', 'mf-row p-novo'); b.type = 'button';
+      const i = el('span', 'mf-ico', '+'); i.style.background = '#0A84FF';
+      b.append(i, el('span', 'mf-lab', 'Nova categoria'));
+      if (q && !P.opcoes.some(o => o.label.toLowerCase() === ql)) b.append(el('span', 'mf-val', q));
+      b.append(el('span', 'mf-chev', '›')); b.onclick = () => P.novo(q);
+      linhas.unshift(b);
+    } else if (P.criar && q && !P.opcoes.some(o => o.label.toLowerCase() === ql)) {
       const b = el('button', 'mf-row'); b.type = 'button';
       const i = el('span', 'mf-ico', '+'); i.style.background = '#0A84FF';
       b.append(i, el('span', 'mf-lab', 'Criar «' + q + '»')); b.onclick = () => escolhe(q, true);
@@ -1706,10 +1706,10 @@
   $('f-conta-btn').addEventListener('click', () => pick({ titulo: 'Conta', atual: F.conta, criar: true,
     opcoes: listaContas().map((c, i) => ({ v: c, label: c, cor: COLORS[i % COLORS.length] })),
     fim: (v, nova) => { F.conta = v; if (nova && !M.contas.includes(v)) { M.contas.push(v); saveManuais('Conta ' + v + ' criada'); } } }));
-  $('f-cat-btn').addEventListener('click', () => pick({ titulo: 'Categoria', atual: F.categoria, criar: true,
+  $('f-cat-btn').addEventListener('click', () => pick({ titulo: 'Categoria', atual: F.categoria,
     opcoes: listaCats().map(c => ({ v: c, label: c, cor: gcol(grupoDe(c, '', F.tipo === 'Transferência' ? 'Despesa' : F.tipo)) })),
-    // uma categoria criada aqui fica logo guardada (antes só existia se o movimento fosse gravado)
-    fim: (v, nova) => { F.categoria = v; if (nova && !listaCats().some(c => c.toLowerCase() === v.toLowerCase())) { M.comerciantes = (M.comerciantes || []).concat(v); saveManuais('Categoria ' + v + ' criada'); abrirFotos(v, 'Ícone de ' + v, fDesenha, { ok: true }); } } }));
+    novo: q => { fechar('sh-pick'); abrirNova(q, v => { F.categoria = v; fDesenha(); }); },
+    fim: v => { F.categoria = v; } }));
   $('f-etq-btn').addEventListener('click', () => {
     const todas = todasTags();
     pick({ titulo: 'Hashtags', multi: true, criar: true, atual: String(F.etiquetas || '').split(',').map(x => x.trim()).filter(Boolean),
@@ -2088,13 +2088,13 @@
   const GENERICOS = [
     ['Supermercado', 'groceries grocery supermercado supermercados super hipermercado mercearia minimercado mercado continente pingo lidl aldi mercadona minipreco intermarche auchan jumbo froiz spar amanhecer meusuper'],
     ['Casa', 'rent renda rendas casa home house habitacao housing condominio hipoteca mortgage apartamento'],
-    ['Transporte', 'transporte transportes transport uber bolt taxi cabify freenow metro comboio comboios cp carris autocarro autocarros bus train mobilidade navegante trotinete'],
+    ['Transporte', 'transporte transportes transport uber bolt metro carris autocarro autocarros bus train mobilidade navegante trotinete'],
     ['Combustível', 'combustivel combustiveis gasolina gasoleo fuel galp repsol bp cepsa prio abastecimento'],
     ['Restaurante', 'restaurante restaurantes restaurant restauracao jantar almoco food comida mcdonalds burger pizza sushi glovo ubereats takeaway kfc'],
     ['Café', 'cafe cafes coffee pastelaria padaria bakery starbucks'],
     ['Bar', 'bar bares pub cerveja beer drinks bebidas discoteca'],
     ['Farmácia', 'farmacia farmacias pharmacy medicamentos'],
-    ['Saúde', 'saude health medico medica doctor hospital clinica dentista consulta consultas analises optica oculista cuf'],
+    ['Saúde', 'saude health hospital analises optica oculista cuf'],
     ['Telemóvel', 'telemovel telefone phone mobile meo nos vodafone nowo digi uzo moche woo'],
     ['Internet', 'internet wifi fibra net tv'],
     ['Eletricidade', 'eletricidade electricidade luz energia edp endesa goldenergy iberdrola electricity power gas'],
@@ -2104,25 +2104,43 @@
     ['Banco', 'banco bancos bank banks banking juros comissao comissoes cgd caixageral millennium bcp santander novobanco bpi activobank montepio creditoagricola bankinter'],
     ['Multibanco', 'multibanco atm levantamento levantamentos cash withdrawal numerario'],
     ['Carteira', 'carteira wallet dinheiro money poupanca poupancas savings'],
-    ['Ginásio', 'ginasio gym fitness desporto sport sports crossfit padel yoga pilates piscina solinca'],
+    ['Ginásio', 'ginasio gym fitness crossfit padel yoga pilates piscina solinca'],
     ['Roupa', 'roupa clothes clothing vestuario zara primark mango pullbear bershka sapatos shoes moda fashion shein'],
     ['Compras', 'compras shopping loja lojas store amazon aliexpress temu fnac worten online'],
-    ['Educação', 'educacao education escola school universidade propinas curso cursos livros books creche colegio filhos kids criancas'],
-    ['Viagens', 'viagens viagem travel ferias holidays holiday hotel hoteis airbnb booking voo voos flight flights ryanair easyjet'],
-    ['Lazer', 'lazer leisure cinema cinemas teatro concerto concertos bilhetes tickets entretenimento entertainment jogos games museu'],
+    ['Educação', 'educacao education escola school universidade propinas curso cursos colegio'],
+    ['Viagens', 'viagens viagem travel ferias holidays holiday'],
+    ['Lazer', 'lazer leisure teatro entretenimento entertainment museu'],
     ['Subscrições', 'subscricoes subscricao subscription subscriptions streaming netflix spotify disney hbo primevideo youtube icloud chatgpt'],
     ['Animais', 'animais animal pets pet veterinario vet cao gato dog petshop zooplus'],
-    ['Estacionamento', 'estacionamento parking parque portagem portagens tolls viaverde emel'],
+    ['Estacionamento', 'estacionamento parking parque emel'],
     ['Seguros', 'seguro seguros insurance fidelidade allianz tranquilidade ageas generali'],
     ['Impostos', 'impostos imposto taxes tax financas irs iuc imi segurancasocial'],
     ['Beleza', 'beleza beauty cabeleireiro barbeiro barber unhas nails estetica spa cosmetica sephora perfumaria'],
-    ['Presentes', 'presentes presente gifts gift prendas prenda aniversario natal doacao donation'],
+    ['Presentes', 'presentes presente gifts gift prendas prenda aniversario natal'],
     ['Obras', 'obras reparacao reparacoes manutencao bricolage leroy leroymerlin aki maxmat canalizador eletricista repairs diy'],
+    ['Crianças', 'criancas crianca kids kid filhos filho filha bebe baby fraldas creche infantario babysitter'],
+    ['Brinquedos', 'brinquedos brinquedo toys toy lego toysrus'],
+    ['Cinema', 'cinema cinemas filme filmes movie movies cinemax'],
+    ['Música', 'musica music concerto concertos festival festivais bilhetes tickets ticketline'],
+    ['Livros', 'livros livro books book livraria bertrand kindle'],
+    ['Jogos', 'jogos jogo games game playstation xbox nintendo steam'],
+    ['Desporto', 'desporto desportos sport sports futebol football bola decathlon sportzone'],
+    ['Hotel', 'hotel hoteis alojamento airbnb booking hostel'],
+    ['Avião', 'aviao voo voos flight flights aeroporto airport ryanair easyjet'],
+    ['Comboio', 'comboio comboios train trains cp fertagus'],
+    ['Táxi', 'taxi taxis cabify freenow'],
+    ['Portagens', 'portagem portagens tolls toll viaverde autoestrada'],
+    ['Mobília', 'mobilia moveis furniture ikea sofa colchao'],
+    ['Jardim', 'jardim garden plantas flores florista'],
+    ['Limpeza', 'limpeza cleaning lavandaria laundry detergente'],
+    ['Tabaco', 'tabaco cigarros tabacaria tobacco iqos vape'],
+    ['Médico', 'medico medica doctor consulta consultas dentista clinica'],
+    ['Doações', 'doacao doacoes donation donations caridade charity'],
   ].map(([n, k]) => ({ n, f: 'genericos/' + n + '.svg', k: k.split(' ') }));
   const genPalavras = t => String(t || '').replace(/([a-z])([A-Z])/g, '$1 $2').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const genCache = new Map();
-  function genAuto(cat) {
-    const nome = String(cat || '').replace(/^conta:/, ''), tags = (M.regras && M.regras[cat]) || [];
+  const genAuto = cat => genDe(String(cat || '').replace(/^conta:/, ''), (M.regras && M.regras[cat]) || []);
+  function genDe(nome, tags) {
     const chave = nome + '|' + tags.join(' ');
     if (genCache.has(chave)) return genCache.get(chave);
     // por ordem: cada hashtag inteira e as palavras dela, depois o nome inteiro e as palavras dele
@@ -2289,10 +2307,8 @@
   const nomeFoto = n => String(n || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function fotoQuadro(url) { const q = el('span', 'fo-q'); if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; im.loading = 'lazy'; q.append(im); } return q; }
-  async function abrirFotos(cat, titulo, depois, opc) {
+  async function abrirFotos(cat, titulo, depois) {
     const volta = depois || abrirCapas, nomeC = cat.replace(/^conta:/, ''), eConta = cat.startsWith('conta:');
-    // «OK» só aparece quando se vem do formulário: fica com o ícone que está e volta
-    $('fo-ok').hidden = !(opc && opc.ok); $('fo-ok').onclick = () => { fechar('sh-fotos'); volta(); };
     $('fo-title').textContent = titulo || 'Capa de ' + cat; $('fo-msg').textContent = '';
     const grelha = $('fo-grid'), busca = $('fo-busca'); grelha.replaceChildren(); busca.value = ''; busca.hidden = true;
     const guardada = M.capas && M.capas[cat], atual = guardada === SEM_CAPA ? null : guardada;
@@ -2348,6 +2364,79 @@
     }
   }
   $('abrir-capas').addEventListener('click', abrirCapas);
+
+  // ---------- Folha «Nova categoria»: nome, ícone e hashtags no mesmo sítio ----------
+  let NV = null;
+  function abrirNova(nome, fim) {
+    NV = { fim, ico: null, manual: false, tags: new Set() };
+    $('nv-nome').value = String(nome || '').trim().replace(/\s+/g, ' '); $('nv-tag').value = ''; $('nv-busca').value = ''; $('nv-msg').textContent = '';
+    $('nv-tags').replaceChildren(...todasTags().map(t => {
+      const b = el('button', 'lchip', '#' + t); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => { const on = !NV.tags.has(t); on ? NV.tags.add(t) : NV.tags.delete(t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); nvAuto(); };
+      return b;
+    }));
+    $('nv-tags').hidden = !todasTags().length;
+    nvAuto(); abrir('sh-nova'); $('sh-nova').querySelector('.sheet').scrollTop = 0;
+    if (!$('nv-nome').value || window.matchMedia('(pointer:fine)').matches) $('nv-nome').focus();
+  }
+  const nvNome = () => $('nv-nome').value.trim().replace(/\s+/g, ' ');
+  const nvTags = () => [...new Set([...NV.tags, ...partirTags($('nv-tag').value)])];
+  // o ícone sugerido: logótipo da marca pelo nome, senão um genérico pelas hashtags e pelo nome
+  const nvSugere = () => { const n = nvNome(), l = n && logoAuto(n), g = n || NV.tags.size ? genDe(n, nvTags()) : null; return l ? 'logo:' + l : g ? 'logo:' + g : null; };
+  function nvAuto() { if (!NV.manual) NV.ico = nvSugere(); nvGrelha(); nvPreview(); }
+  function nvPreview() {
+    const n = nvNome(), i = $('nv-ico');
+    i.replaceChildren(); i.classList.remove('com-capa');
+    const url = NV.ico ? imgDe(NV.ico) : null;
+    if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; im.className = 'capa-img'; i.append(im); i.classList.add('com-capa'); i.style.background = 'transparent'; }
+    else { i.textContent = n ? ico(n) : '+'; i.style.background = n ? gcol(grupoDe(n, '', 'Despesa')) : '#8E8E93'; }
+    $('nv-ok').classList.toggle('pronto', !!n);
+  }
+  function nvGrelha() {
+    const sug = nvSugere(), on = NV.ico;
+    const item = (v, nome, chave) => {
+      const b = el('button', 'fo-item' + (on === v ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', nome); b.dataset.n = semAcento(chave || nome);
+      b.append(fotoQuadro(logoUrl(v.slice(5))), el('span', 'fo-nome', nome));
+      // tocar outra vez no escolhido tira o ícone (fica a inicial)
+      b.onclick = () => { NV.manual = true; NV.ico = NV.ico === v ? null : v; nvGrelha(); nvPreview(); };
+      return b;
+    };
+    const gens = GENERICOS.map(g => item('logo:' + g.f, g.n, g.n + ' ' + g.k.join(' ')));
+    const logos = LOGOS.slice().sort((a, b) => (a.o || 0) - (b.o || 0) || a.n.localeCompare(b.n, 'pt')).map(l => item('logo:' + l.f, l.n));
+    // o escolhido e o sugerido vão para o início
+    const pont = b => (b.classList.contains('on') ? 2 : 0) + (sug && b.getAttribute('aria-label') === logoNome(sug.slice(5)) ? 1 : 0);
+    const ord = arr => arr.map((b, i) => [b, i]).sort((x, y) => pont(y[0]) - pont(x[0]) || x[1] - y[1]).map(x => x[0]);
+    const ga = ord(gens), la = ord(logos);
+    const secGen = el('p', 'fo-sec', 'Ícones'), secLogos = el('p', 'fo-sec', 'Logótipos');
+    const vazio = el('p', 'fo-vazio', 'Nenhum ícone com esse nome.');
+    // um logótipo da marca encontrado pelo nome aparece antes dos ícones
+    const topo = la.filter(b => pont(b) > 0), resto = la.filter(b => pont(b) === 0);
+    $('nv-grid').replaceChildren(...(topo.length ? [el('p', 'fo-sec', 'Sugestão'), ...topo] : []), secGen, ...ga, ...(resto.length ? [secLogos, ...resto] : []), vazio);
+    const qq = semAcento($('nv-busca').value.trim()); let n = 0;
+    for (const b of $('nv-grid').querySelectorAll('.fo-item')) { const v = !qq || b.dataset.n.includes(qq); b.hidden = !v; if (v) n++; }
+    secGen.hidden = !ga.some(b => !b.hidden); secLogos.hidden = !resto.some(b => !b.hidden); vazio.hidden = n > 0;
+    const sSug = $('nv-grid').querySelector('.fo-sec'); if (topo.length && sSug) sSug.hidden = !topo.some(b => !b.hidden);
+  }
+  function nvCriar() {
+    const nome = nvNome();
+    if (!nome) { $('nv-msg').textContent = 'Escreve o nome da categoria.'; $('nv-nome').focus(); return; }
+    if (listaCats().some(c => semAcento(c) === semAcento(nome))) { $('nv-msg').textContent = 'Já existe uma categoria com esse nome.'; $('nv-nome').focus(); return; }
+    const tags = nvTags();
+    M.comerciantes = (M.comerciantes || []).concat(nome);
+    if (tags.length) { M.regras = M.regras || {}; M.regras[nome] = tags; }
+    // guarda só o que difere do automático, para continuar a seguir logótipos novos
+    const auto = capaAuto(nome); M.capas = M.capas || {};
+    if (NV.ico && NV.ico !== 'logo:' + auto) M.capas[nome] = NV.ico;
+    else if (!NV.ico && auto) M.capas[nome] = SEM_CAPA;
+    const fim = NV.fim; fechar('sh-nova'); document.activeElement && document.activeElement.blur();
+    saveManuais('Categoria ' + nome + ' criada' + (tags.length ? ' com ' + tags.map(t => '#' + t).join(' ') : ''));
+    if (fim) fim(nome);
+  }
+  $('nv-nome').addEventListener('input', () => { $('nv-msg').textContent = ''; nvAuto(); });
+  $('nv-tag').addEventListener('input', nvAuto);
+  $('nv-busca').addEventListener('input', nvGrelha);
+  $('nv-ok').addEventListener('click', nvCriar);
+  ['nv-nome', 'nv-tag'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nvCriar(); } }));
 
   // ---------- Comerciantes: criar novos e escolher a capa de cada um ----------
   function abrirComerciantes() {

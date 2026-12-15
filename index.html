@@ -345,7 +345,16 @@ span.mf-num{color:var(--muted);font-weight:500}
 .a-nota{font-size:13px!important;margin:-4px 2px 8px}
 .capa-img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
 .com-capa{padding:0!important;overflow:hidden;border:0!important}
-#f-capa-ico{color:#fff;font-weight:700;font-size:13px}
+.nv-cab{display:flex;justify-content:center;margin:2px 0 14px}
+.nv-ico{width:76px;height:76px;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:32px;font-weight:700;overflow:hidden;transition:background .25s ease,transform .25s cubic-bezier(.2,.9,.3,1.3)}
+.nv-ico .capa-img{width:100%;height:100%;object-fit:cover;animation:nvPop .28s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes nvPop{from{transform:scale(.7);opacity:.3}to{transform:none;opacity:1}}
+.nv-nome{text-align:center;font-weight:600;color:var(--fg)}
+#nv-tag{color:var(--fg)}
+#nv-tags{margin:-2px 0 8px}
+#nv-ok:not(.pronto){opacity:.45}
+.nv-lab{font-size:12.5px;color:var(--muted);margin:6px 4px 6px}
+@media(prefers-reduced-motion:reduce){.nv-ico,.nv-ico .capa-img{transition:none;animation:none}}
 .fo-cab{display:flex;align-items:center;gap:12px;margin:4px 2px 12px}
 .fo-cab .fo-q{width:56px;padding-top:56px;flex:0 0 56px}
 .fo-cab-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -1020,7 +1029,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
     <div class="mf-card">
       <button type="button" class="mf-row" id="f-cat-btn"><span class="mf-ico" style="background:#0A84FF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="mf-lab">Categoria</span><span class="mf-val" id="f-cat">Sem</span><span class="mf-chev">›</span></button>
-      <button type="button" class="mf-row" id="f-capa-btn" hidden><span class="mf-ico" id="f-capa-ico"></span><span class="mf-lab">Ícone</span><span class="mf-val" id="f-capa">Escolher</span><span class="mf-chev">›</span></button>
       <button type="button" class="mf-row" id="f-etq-btn"><span class="mf-ico" style="background:#0A84FF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01"/></svg></span><span class="mf-lab">Hashtags</span><span class="mf-val" id="f-etq">Sem</span><span class="mf-chev">›</span></button>
     </div>
 
@@ -1125,7 +1133,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 </div>
 <div class="sheet-wrap" id="sh-fotos" hidden>
   <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="fo-title">
-    <div class="mf-top"><button type="button" class="link" data-close>Voltar</button><b id="fo-title">Capa</b><button type="button" class="mf-save" id="fo-ok" hidden>OK</button></div>
+    <div class="mf-top"><button type="button" class="link" data-close>Voltar</button><b id="fo-title">Capa</b><span></span></div>
     <div class="fo-cab" id="fo-cab"></div>
     <input type="search" class="fo-busca" id="fo-busca" placeholder="Procurar imagem" autocomplete="off" aria-label="Procurar imagem">
     <p class="msg" id="fo-msg" role="status"></p>
@@ -1248,6 +1256,21 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 </div>
 
 
+<div class="sheet-wrap" id="sh-nova" hidden>
+  <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="nv-title">
+    <div class="mf-top"><button type="button" class="link" data-close>Cancelar</button><b id="nv-title">Nova categoria</b><button type="button" class="mf-save" id="nv-ok">Criar</button></div>
+    <div class="nv-cab"><span class="nv-ico" id="nv-ico" aria-hidden="true"></span></div>
+    <input class="search nv-nome" id="nv-nome" type="text" placeholder="Nome da categoria" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Nome da categoria">
+    <p class="msg" id="nv-msg" role="status"></p>
+    <p class="nv-lab">Hashtags</p>
+    <div class="lchips" id="nv-tags"></div>
+    <input class="search" id="nv-tag" type="text" list="dl-tags" placeholder="#Nova hashtag (opcional)" maxlength="80" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Hashtags novas">
+    <p class="nv-lab">Ícone</p>
+    <input type="search" class="fo-busca" id="nv-busca" placeholder="Procurar ícone" autocomplete="off" aria-label="Procurar ícone">
+    <div class="fo-grid" id="nv-grid"></div>
+  </div>
+</div>
+
 <div class="sheet-wrap" id="sh-grupos" hidden>
   <div class="sheet glass" role="dialog" aria-modal="true" aria-label="Editar grupos">
     <div class="sheet-top"><button type="button" class="link" data-close>Cancelar</button><b>Grupos</b><button type="button" class="link" id="g-ok">Guardar</button></div>
@@ -1290,6 +1313,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800396"></script>
+<script src="app.js?v=1796800397"></script>
 </body>
 </html>
