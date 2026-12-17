@@ -594,6 +594,20 @@
     else { const bt = el('button', 'filter', '#' + S.tag + '  ×'); bt.type = 'button'; bt.onclick = () => set({ tag: '', categoria: '' }); fg.replaceChildren(bt); }
   }
 
+  // Conta ligada a uma soma: a escolhida em Editar ou, se nunca se escolheu, a única conta cujo nome está no nome ou nas hashtags da soma
+  const PAL_SOMA = new Set(['prestacao', 'prestacoes', 'pagamento', 'cartao', 'credito', 'conta', 'contas', 'cc', 'de', 'do', 'da', 'e']);
+  const palSoma = t => [...palavras(t)].filter(w => w.length > 1 && !PAL_SOMA.has(w));
+  function contaAuto(sm) {
+    const ws = new Set(palSoma(sm.nome + ' ' + (sm.tags || []).join(' '))); if (!ws.size) return null;
+    let melhor = null, pts = 0, empate = false;
+    for (const c of contas()) {
+      const cw = palSoma(c.conta); if (!cw.length || !cw.every(w => ws.has(w))) continue;
+      if (cw.length > pts) { melhor = c; pts = cw.length; empate = false; } else if (cw.length === pts) empate = true;
+    }
+    return empate ? null : melhor;
+  }
+  const contaDaSoma = sm => 'conta' in sm ? (sm.conta ? contas().find(c => c.conta === sm.conta) || null : null) : contaAuto(sm);
+
   // Somas guardadas: cartões com seleções de hashtags
   function drawSoma() {
     const rows = rowsPeriodo(), tot = -d3.sum(rows.filter(r => r.tipo === 'Despesa'), r => r.montante), totRec = d3.sum(rows.filter(r => r.tipo === 'Receita'), r => r.montante), somas = M.somas || [];
@@ -629,6 +643,15 @@
       // 4. Comparar com o mês anterior
       const cmp = comparaMes(sm.tags, r.modo);
       if (cmp) blocos.push(cmp);
+      // saldo da conta ligada (tocar abre a conta para acertar o saldo)
+      const ct = contaDaSoma(sm);
+      if (ct) {
+        const sb = el('button', 'sc-saldo'); sb.type = 'button'; sb.setAttribute('aria-label', 'Saldo de ' + ct.conta + ': ' + eur(ct.saldo) + '. Tocar para acertar');
+        const lb = el('span', 'sc-saldo-l'); lb.append(el('span', null, 'Saldo · ' + ct.conta)); if (ct.limite > 0) lb.append(el('small', null, 'Disponível ' + eur(ct.disponivel)));
+        sb.append(lb, el('b', ct.saldo < 0 ? 'neg' : '', eur(ct.saldo)));
+        sb.onclick = () => abrirAcerto(ct);
+        blocos.push(sb);
+      }
       c.append(...blocos, tags, foot);
       c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', sm.nome + ': ver o valor de cada mês');
       c.onclick = e => { if (!ORD_SOMAS && !e.target.closest('button')) abrirSomaMeses(sm); };
@@ -749,6 +772,12 @@
     const todas = [...new Set(S.rows.flatMap(r => r.ftags || []))].sort((a, b) => a.localeCompare(b, 'pt'));
     const ordem = [...SE.tags].filter(t => todas.includes(t)).concat(todas.filter(t => !SE.tags.has(t)));
     chipsMulti($('so-tags'), ordem, SE.tags, '#', () => { $('so-cont').textContent = SE.tags.size ? '· ' + SE.tags.size + ' escolhidas' : ''; });
+    // conta: a escolhida, a sugerida pelo nome ou nenhuma; no fim, a opção de criar uma conta que ainda não está na app
+    SE.auto = sm ? contaAuto(sm) : null;
+    const sc = $('so-conta'), atual = sm ? ('conta' in sm ? sm.conta : SE.auto ? SE.auto.conta : '') : '';
+    sc.replaceChildren(new Option('Nenhuma', ''), ...contas().map(c => new Option(c.conta, c.conta)), new Option('+ Nova conta…', '__nova'));
+    if (atual && ![...sc.options].some(o => o.value === atual)) sc.add(new Option(atual, atual), sc.options.length - 1);
+    sc.value = atual; SE.contaAnt = atual;
     $('so-del').hidden = !sm; $('so-msg').textContent = '';
     abrir('sh-soma');
   }
@@ -2671,6 +2700,14 @@
     fechar('sh-lista'); saveManuais('Lista apagada');
   });
   $('nova-lista').addEventListener('click', () => abrirLista(null));
+  $('so-conta').addEventListener('change', e => {
+    const sc = e.target; if (sc.value !== '__nova') { SE.contaAnt = sc.value; return; }
+    const nome = (window.prompt('Nome da conta (como aparece no banco, por exemplo WiZink):') || '').trim();
+    if (!nome) { sc.value = SE.contaAnt; return; }
+    const ja = [...sc.options].find(o => o.value.toLowerCase() === nome.toLowerCase() && o.value !== '__nova');
+    if (!ja) sc.add(new Option(nome, nome), sc.options.length - 1);
+    sc.value = ja ? ja.value : nome; SE.contaAnt = sc.value;
+  });
   $('so-ok').addEventListener('click', () => {
     const nome = $('so-nome').value.trim();
     if (!nome) { $('so-msg').textContent = 'Dá um nome a esta soma, por exemplo Comida.'; return; }
@@ -2679,10 +2716,17 @@
     const limite = limTxt ? numPT(limTxt) : 0;
     if (limTxt && !(limite >= 0)) { $('so-msg').textContent = 'O limite tem de ser um número, por exemplo 350.'; return; }
     const sm = { id: SE.id || novoId(), nome, tags: [...SE.tags] }; if (limite > 0) sm.limite = Math.round(limite * 100) / 100;
+    // guarda a conta só quando é diferente da que a app sugere sozinha (assim continua a seguir contas novas)
+    const conta = $('so-conta').value === '__nova' ? '' : $('so-conta').value, auto = contaAuto(sm);
+    if (conta !== (auto ? auto.conta : '')) sm.conta = conta;
+    const contaNova = conta && !contas().some(c => c.conta === conta) ? conta : '';
+    if (contaNova) M.contas = (M.contas || []).concat(contaNova);
     const lst = M.somas || [], i = lst.findIndex(x => x.id === sm.id);
     M.somas = i >= 0 ? lst.map(x => x.id === sm.id ? sm : x) : lst.concat(sm);
     if (!SE.id) { SOMA = []; guardaSel(); }
     fechar('sh-soma'); saveManuais(SE.id ? 'Soma atualizada' : 'Soma «' + nome + '» guardada');
+    // conta nova: pede logo o saldo que o banco mostra
+    if (contaNova) setTimeout(() => abrirAcerto(contas().find(c => c.conta === contaNova)), 350);
   });
   $('so-del').addEventListener('click', () => {
     if (!window.confirm('Apagar esta soma guardada? As hashtags e os movimentos não são apagados.')) return;

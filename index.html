@@ -542,6 +542,12 @@ span.mf-num{color:var(--muted);font-weight:500}
 .sc-tags{display:flex;flex-wrap:wrap;gap:4px}
 .sc-tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--ac) 22%,transparent)}
 .sc-sub{font-size:12px;color:var(--muted)}
+.sc-saldo{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:2px 0;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel) 70%,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .2s,transform .2s}
+.sc-saldo:hover{background:var(--panel)}.sc-saldo:active{transform:scale(.98)}
+.sc-saldo-l{display:flex;flex-direction:column;min-width:0;font-size:12.5px;color:var(--muted)}
+.sc-saldo-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-saldo-l small{font-size:11.5px}
+.sc-saldo b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.sc-saldo b.neg{color:var(--neg)}
+.a-ordenar .scard .sc-saldo{pointer-events:none;opacity:.4}
 .fora{display:none!important}
 .tabbar{position:fixed;margin:0 auto;max-width:560px;z-index:15;touch-action:manipulation;-webkit-user-select:none;user-select:none;display:flex;gap:2px}
 .tabbar button{flex:1 1 auto;min-width:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;padding:6px 8px;font:inherit;cursor:pointer}
@@ -1175,7 +1181,9 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
     <div class="mf-top"><button type="button" class="link" data-close>Cancelar</button><b id="so-title">Guardar soma</b><button type="button" class="mf-save" id="so-ok">Guardar</button></div>
     <p class="hint">O cartão mostra sempre a soma destas hashtags para o mês, ano e conta escolhidos no topo.</p>
     <div class="mf-card"><label class="mf-row"><span class="mf-lab">Nome</span><input class="mf-in" id="so-nome" autocomplete="off" placeholder="Comida" style="text-align:right;font-weight:600"></label>
-      <label class="mf-row"><span class="mf-lab">Limite por mês</span><input class="mf-in mf-num" id="so-lim" inputmode="decimal" autocomplete="off" placeholder="sem limite"><span class="mf-eur">€</span></label></div>
+      <label class="mf-row"><span class="mf-lab">Limite por mês</span><input class="mf-in mf-num" id="so-lim" inputmode="decimal" autocomplete="off" placeholder="sem limite"><span class="mf-eur">€</span></label>
+      <label class="mf-row"><span class="mf-lab">Conta</span><select class="mf-in" id="so-conta" style="text-align:right" aria-describedby="so-conta-d"></select></label></div>
+    <p class="hint" id="so-conta-d">O cartão mostra o saldo desta conta. Se a conta não estiver na lista, escolhe «+ Nova conta…» e escreve o saldo que o banco mostra.</p>
     <h3 class="sh-sub">Hashtags (toca para pôr ou tirar) <span class="sh-cont" id="so-cont"></span></h3><input class="search chip-search" type="search" data-filtra="so-tags" placeholder="Procurar hashtag" aria-label="Procurar hashtag" autocomplete="off"><div class="lchips wrap scroll" id="so-tags"></div>
     <p class="msg" id="so-msg" role="alert"></p>
     <button type="button" class="mf-del" id="so-del" hidden>Apagar soma</button>
@@ -1313,6 +1321,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800398"></script>
+<script src="app.js?v=1796800399"></script>
 </body>
 </html>
