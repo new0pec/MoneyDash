@@ -766,7 +766,35 @@
       b.onclick = () => { fechar('sh-somames'); set({ mes: k, ano: k.slice(0, 4), multi: sm.tags.slice(), tag: '', lista: '' }); irPara('movimentos'); };
       return b;
     }));
+    desenhaComerciantesSoma(sm, ehTr ? [] : rows);
     abrir('sh-somames');
+  }
+  // Por comerciante: uma tabela por comerciante (ordem alfabética), com o que saiu e o que entrou em cada mês
+  function desenhaComerciantesSoma(sm, rows) {
+    const box = $('sm-com'), por = d3.group(rows.filter(r => r.tipo === 'Despesa' || r.tipo === 'Receita'), r => r.categoria);
+    $('sm-com-h').hidden = !por.size;
+    const fmtM = k => { const n = MES[+k.slice(5, 7) - 1]; return n[0].toUpperCase() + n.slice(1) + ' ' + k.slice(0, 4); };
+    const ver = (cat, k) => { fechar('sh-somames'); set({ ...(k ? { mes: k, ano: k.slice(0, 4) } : {}), multi: sm.tags.slice(), tag: '', lista: '', categoria: cat }); irPara('movimentos'); };
+    const linha = (tr, fn) => { tr.tabIndex = 0; tr.setAttribute('role', 'link'); tr.onclick = fn; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }; return tr; };
+    const td = (txt, cls) => el('td', cls || '', txt);
+    const entrou = v => v > 0 ? td('+' + eur(v), 'pos') : td('—', 'smc-nada');
+    box.replaceChildren(...[...por].sort((a, b) => a[0].localeCompare(b[0], 'pt')).map(([cat, rs]) => {
+      const bloco = el('div', 'smc');
+      const cab = el('button', 'smc-cab'); cab.type = 'button'; cab.setAttribute('aria-label', 'Ver os movimentos de ' + cat);
+      const ti = el('span', 'tx-ico smc-ico', ico(cat)); ti.style.background = gcol(rs[0].grupo); aplicaCapa(ti, cat);
+      cab.append(ti, el('span', 'smc-nome', cat), el('span', 'smc-n', rs.length + (rs.length === 1 ? ' movimento' : ' movimentos')));
+      cab.onclick = () => ver(cat);
+      const mm = d3.rollup(rs, v => ({ s: -d3.sum(v, r => r.tipo === 'Despesa' ? r.montante : 0), e: d3.sum(v, r => r.tipo === 'Receita' ? r.montante : 0) }), r => r.mes);
+      const tb = el('table', 'smc-t'), th = el('tr'); th.append(el('th', '', ''), el('th', '', 'Saiu'), el('th', '', 'Entrou')); tb.append(th);
+      for (const k of [...mm.keys()].sort().reverse()) {
+        const o = mm.get(k), tr = el('tr'); tr.append(td(fmtM(k)), o.s > 0 ? td(eur(o.s)) : td('—', 'smc-nada'), entrou(o.e));
+        tr.setAttribute('aria-label', cat + ', ' + fmtM(k) + ': saiu ' + eur(o.s) + ', entrou ' + eur(o.e));
+        tb.append(linha(tr, () => ver(cat, k)));
+      }
+      const tS = d3.sum([...mm.values()], o => o.s), tE = d3.sum([...mm.values()], o => o.e), tt = el('tr', 'smc-tot');
+      tt.append(td('Total'), td(eur(tS)), entrou(tE)); tb.append(tt);
+      bloco.append(cab, tb); return bloco;
+    }));
   }
   let SE = null;
   function abrirSoma(sm, tags) {
