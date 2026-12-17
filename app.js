@@ -526,12 +526,30 @@
   let SOMA = (() => { try { return JSON.parse(store.get('saldo.soma') || '[]'); } catch (e) { return []; } })();
   let verTodas = false;
   const guardaSel = () => store.set('saldo.soma', JSON.stringify(SOMA));
-  const rowsPeriodo = () => memo('periodo', () => S.rows.filter(r => r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta) && (!S.mes || r.mes === S.mes) && (!S.ano || r.mes.slice(0, 4) === S.ano)));
+  const rowsPeriodoT = () => memo('periodoT', () => S.rows.filter(r => (!S.conta || r.conta === S.conta) && (!S.mes || r.mes === S.mes) && (!S.ano || r.mes.slice(0, 4) === S.ano)));
+  const rowsPeriodo = () => memo('periodo', () => rowsPeriodoT().filter(r => r.tipo !== 'Transferência'));
   // soma das despesas com qualquer uma das hashtags (cada movimento conta uma vez)
   function somaTags(tags, rows) {
     const sel = rows.filter(r => r.tipo === 'Despesa' && (r.ftags || []).some(t => tags.includes(t)));
     const rec = rows.filter(r => r.tipo === 'Receita' && (r.ftags || []).some(t => tags.includes(t)));
     return { total: -d3.sum(sel, r => r.montante), n: sel.length, rec: d3.sum(rec, r => r.montante), nRec: rec.length };
+  }
+  // Transferências com a hashtag (ex.: pagar o cartão de crédito). O mesmo pagamento pode aparecer nas duas contas
+  // (sai de uma, entra na outra): em cada mês conta só o lado maior, para não somar a dobrar
+  function transfTags(tags, rows) {
+    const m = new Map();
+    for (const r of rows) if (r.tipo === 'Transferência' && (r.ftags || []).some(t => tags.includes(t))) {
+      const o = m.get(r.mes) || { s: 0, nS: 0, e: 0, nE: 0 }; if (r.montante < 0) { o.s -= r.montante; o.nS++; } else { o.e += r.montante; o.nE++; } m.set(r.mes, o);
+    }
+    let v = 0, n = 0; for (const o of m.values()) if (o.s >= o.e) { v += o.s; n += o.nS; } else { v += o.e; n += o.nE; }
+    return { v, n };
+  }
+  // Valor de uma soma guardada: o que entrou, o que se gastou ou, se só houver transferências, o que se transferiu.
+  // As transferências nunca entram no total das despesas. rows tem de as incluir
+  function valorSoma(tags, rows) {
+    const x = somaTags(tags, rows), tr = transfTags(tags, rows);
+    const modo = x.rec > 0 && x.rec >= x.total ? 'rec' : !x.n && !x.nRec && tr.n ? 'transf' : 'gasto';
+    return { ...x, tr: tr.v, nTr: tr.n, modo, v: modo === 'rec' ? x.rec : modo === 'transf' ? tr.v : x.total, saiu: modo === 'transf' ? tr.v : x.total };
   }
   function drawGroups() {
     const rows = rowsPeriodo(), desp = rows.filter(r => r.tipo === 'Despesa'), tot = -d3.sum(desp, r => r.montante), m = new Map();
@@ -584,31 +602,32 @@
     $('somas-lista').classList.toggle('a-ordenar', ORD_SOMAS);
     if (!somas.length) { $('somas-lista').replaceChildren(el('p', 'empty', 'Ainda não tens somas guardadas. Escolhe hashtags no cartão de cima e toca em Guardar.')); return; }
     $('somas-lista').replaceChildren(...somas.map((sm, i) => {
-      const r = somaTags(sm.tags, rows), c = el('div', 'scard');
+      const r = valorSoma(sm.tags, rowsPeriodoT()), c = el('div', 'scard');
       const top = el('div', 'sc-top'); top.append(el('div', 'sc-nome', sm.nome));
       const ed = el('button', 'link', 'Editar'); ed.type = 'button'; ed.onclick = () => abrirSoma(sm); top.append(ed);
       const ver = el('button', 'link', 'Ver movimentos'); ver.type = 'button'; ver.onclick = () => { set({ multi: sm.tags.slice(), tag: '', lista: '' }); irPara('movimentos'); };
       const tags = el('div', 'sc-tags'); tags.append(...sm.tags.map(t => el('span', 'sc-tag', '#' + t)));
       // hashtags de receitas (ex.: #Salário) mostram o que entrou, a verde
-      const ehRec = r.rec > 0 && r.rec >= r.total;
-      const v = el('div', 'sc-v' + (ehRec ? ' pos' : ''), ehRec ? '+' + eur(r.rec) : eur(r.total));
+      const ehRec = r.modo === 'rec', ehTr = r.modo === 'transf';
+      const v = el('div', 'sc-v' + (ehRec ? ' pos' : ''), (ehRec ? '+' : '') + eur(r.v));
       const sub = ehRec ? r.nRec + ' movimentos · ' + (totRec ? Math.round(r.rec / totRec * 100) : 0) + '% das receitas'
+        : ehTr ? r.nTr + (r.nTr === 1 ? ' transferência' : ' transferências') + ' · fora das despesas'
         : r.n + ' movimentos · ' + (tot ? Math.round(r.total / tot * 100) : 0) + '% das despesas';
       const foot = el('div', 'sc-foot'); foot.append(el('span', 'sc-sub', sub), ver);
       const extra = ehRec ? (r.total > 0 ? 'Despesas: ' + eur(r.total) : '') : (r.rec > 0 ? 'Receitas: +' + eur(r.rec) : '');
-      const blocos = [top, v, el('div', 'sc-sub', ehRec ? 'Recebido' : 'Gasto'), ...(extra ? [el('div', 'sc-sub', extra)] : [])];
+      const blocos = [top, v, el('div', 'sc-sub', ehRec ? 'Recebido' : ehTr ? 'Transferido' : 'Gasto'), ...(extra ? [el('div', 'sc-sub', extra)] : []), ...(!ehTr && r.nTr ? [el('div', 'sc-sub', 'Transferido: ' + eur(r.tr))] : [])];
       // 1. Orçamento por mês
       if (!ehRec && sm.limite > 0) {
-        const nM = nMesesPeriodo(), lim = sm.limite * nM, fr = lim ? r.total / lim : 0;
+        const nM = nMesesPeriodo(), lim = sm.limite * nM, fr = lim ? r.saiu / lim : 0;
         const cor = fr >= 1 ? 'var(--neg)' : fr >= 0.8 ? '#FF9F0A' : 'var(--pos)';
         const tr = el('div', 'sc-orc'), f = el('i'); f.style.width = Math.min(100, fr * 100) + '%'; f.style.background = cor; tr.append(f);
-        tr.setAttribute('role', 'img'); tr.setAttribute('aria-label', 'Gasto ' + eur(r.total) + ' de ' + eur(lim));
-        const txt = fr >= 1 ? 'Passou ' + eur(r.total - lim) + ' do limite de ' + eur(lim) : 'Faltam ' + eur(lim - r.total) + ' de ' + eur(lim);
+        tr.setAttribute('role', 'img'); tr.setAttribute('aria-label', (ehTr ? 'Transferido ' : 'Gasto ') + eur(r.saiu) + ' de ' + eur(lim));
+        const txt = fr >= 1 ? 'Passou ' + eur(r.saiu - lim) + ' do limite de ' + eur(lim) : 'Faltam ' + eur(lim - r.saiu) + ' de ' + eur(lim);
         const t = el('div', 'sc-orc-t', txt + (nM > 1 ? ' (' + nM + ' meses)' : '')); t.style.color = fr >= 1 ? 'var(--neg)' : '';
         blocos.push(tr, t);
       }
       // 4. Comparar com o mês anterior
-      const cmp = comparaMes(sm.tags, ehRec);
+      const cmp = comparaMes(sm.tags, r.modo);
       if (cmp) blocos.push(cmp);
       c.append(...blocos, tags, foot);
       c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', sm.nome + ': ver o valor de cada mês');
@@ -670,23 +689,26 @@
     if (S.mes) return 1;
     return Math.max(1, new Set(S.rows.filter(r => !S.ano || r.mes.slice(0, 4) === S.ano).map(r => r.mes)).size);
   }
-  function comparaMes(tags, ehRec) {
+  function comparaMes(tags, modo) {
     const k = mesRef(); if (!k) return null;
-    const ant = prevMes(k), pm = memo('porMes', () => d3.group(S.rows.filter(r => r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta)), r => r.mes));
-    const val = mes => { const x = somaTags(tags, pm.get(mes) || []); return ehRec ? x.rec : x.total; };
+    const ant = prevMes(k), pm = memo('porMes', () => d3.group(S.rows.filter(r => !S.conta || r.conta === S.conta), r => r.mes)), ehRec = modo === 'rec', ehTr = modo === 'transf';
+    const val = mes => { const x = valorSoma(tags, pm.get(mes) || []); return ehRec ? x.rec : ehTr ? x.tr : x.total; };
     const a = val(k), b = val(ant); if (!a && !b) return null;
     const d = a - b, nomeAnt = MES[+ant.slice(5, 7) - 1], nomeK = MES[+k.slice(5, 7) - 1];
     const bom = ehRec ? d >= 0 : d <= 0;
-    const e = el('div', 'sc-cmp ' + (Math.abs(d) < 0.005 ? 'igual' : bom ? 'bom' : 'mau'));
+    const e = el('div', 'sc-cmp ' + (Math.abs(d) < 0.005 || ehTr ? 'igual' : bom ? 'bom' : 'mau'));
     e.textContent = Math.abs(d) < 0.005 ? '= igual a ' + nomeAnt : (d > 0 ? '▲ ' : '▼ ') + eur(Math.abs(d)) + ' em ' + nomeK + ' face a ' + nomeAnt;
     return e;
   }
 
   // Valor de cada mês de uma soma guardada (segue o ano e a conta do topo, ignora o mês)
   function abrirSomaMeses(sm) {
-    const rows = S.rows.filter(r => r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (r.ftags || []).some(t => sm.tags.includes(t)));
+    const comT = S.rows.filter(r => (!S.conta || r.conta === S.conta) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (r.ftags || []).some(t => sm.tags.includes(t)));
+    // só transferências (ex.: pagar o cartão): mostra o que se transferiu em cada mês
+    const ehTr = comT.length > 0 && comT.every(r => r.tipo === 'Transferência'), rows = ehTr ? [] : comT.filter(r => r.tipo !== 'Transferência');
     const m = new Map();
     for (const r of rows) { const o = m.get(r.mes) || { d: 0, rc: 0, n: 0 }; if (r.tipo === 'Despesa') o.d -= r.montante; else if (r.tipo === 'Receita') o.rc += r.montante; o.n++; m.set(r.mes, o); }
+    if (ehTr) for (const [k, rs] of d3.group(comT, r => r.mes)) { const x = transfTags(sm.tags, rs); m.set(k, { d: x.v, rc: 0, n: x.n }); }
     const totD = d3.sum([...m.values()], o => o.d), totR = d3.sum([...m.values()], o => o.rc), ehRec = totR > 0 && totR >= totD;
     // todos os meses do período, mesmo sem movimentos
     const todos = [...new Set(S.rows.map(r => r.mes))].filter(x => !S.ano || x.slice(0, 4) === S.ano).sort();
@@ -701,14 +723,14 @@
     $('sm-sub').textContent = sm.tags.map(t => '#' + t).join(' + ') + ' · ' + (S.conta || 'todas as contas') + ' · ' + (S.ano || 'todos os anos');
     const tot = ehRec ? totR : totD, media = comV.length ? tot / meses.length : 0, topo = comV.slice().sort((a, b) => val(b) - val(a))[0];
     const st = (lab, v, cls) => { const d = el('div', 'sm-st'); d.append(el('span', 'sm-l', lab), el('b', cls || '', v)); return d; };
-    $('sm-resumo').replaceChildren(st(ehRec ? 'Recebido' : 'Gasto no total', (ehRec ? '+' : '') + eur(tot), ehRec ? 'pos' : ''), st('Média por mês', eur(media)), st(topo ? 'Mais alto · ' + MES3[+topo.slice(5, 7) - 1] : 'Mês mais alto', topo ? eur(val(topo)) : '—'));
+    $('sm-resumo').replaceChildren(st(ehRec ? 'Recebido' : ehTr ? 'Transferido no total' : 'Gasto no total', (ehRec ? '+' : '') + eur(tot), ehRec ? 'pos' : ''), st('Média por mês', eur(media)), st(topo ? 'Mais alto · ' + MES3[+topo.slice(5, 7) - 1] : 'Mês mais alto', topo ? eur(val(topo)) : '—'));
     if (!meses.length) { $('sm-meses').replaceChildren(el('p', 'empty', 'Sem movimentos neste período.')); abrir('sh-somames'); return; }
     $('sm-meses').replaceChildren(...meses.map(k => {
       const v = val(k), o = m.get(k), b = el('button', 'sm-row' + (v ? '' : ' zero')); b.type = 'button';
       // valor do mês e diferença face ao mês anterior (▲ mais / ▼ menos)
       const ant = val(prevMes(k)), dif = v - ant, temAnt = m.has(prevMes(k)) || ant;
       const vBox = el('span', 'sm-vbox'); vBox.append(el('span', 'sm-v' + (ehRec && v ? ' pos' : ''), v ? (ehRec ? '+' : '') + eur(v) : '—'));
-      if (temAnt && Math.abs(dif) >= 0.005) { const bom = ehRec ? dif > 0 : dif < 0; vBox.append(el('span', 'sm-dif ' + (bom ? 'bom' : 'mau'), (dif > 0 ? '▲ ' : '▼ ') + eur(Math.abs(dif)))); }
+      if (temAnt && Math.abs(dif) >= 0.005) { const bom = ehRec ? dif > 0 : dif < 0; vBox.append(el('span', 'sm-dif ' + (ehTr ? '' : bom ? 'bom' : 'mau'), (dif > 0 ? '▲ ' : '▼ ') + eur(Math.abs(dif)))); }
       const atual = k === hoje().slice(0, 7);
       const topL = el('span', 'sm-top'); topL.append(el('span', 'sm-mes', nomeM(k) + (atual ? ' · até hoje' : '')), vBox);
       const tr = el('span', 'htr'), f = el('span', 'hfill'); f.style.width = (v ? Math.max(2, v / max * 100) : 0) + '%'; f.style.background = ehRec ? 'var(--pos)' : 'var(--ac)'; tr.append(f);
@@ -881,7 +903,7 @@
       for (const t of r.ftags || []) if (semAc(t).includes(k)) { const o = tagT.get(t) || { d: 0, rc: 0 }; if (r.tipo === 'Despesa') o.d -= r.montante; else o.rc += r.montante; tagT.set(t, o); }
       if (semAc(r.categoria).includes(k)) { const o = catT.get(r.categoria) || { d: 0, rc: 0 }; if (r.tipo === 'Despesa') o.d -= r.montante; else o.rc += r.montante; catT.set(r.categoria, o); }
     }
-    for (const sm of M.somas || []) if (semAc(sm.nome).includes(k)) { const x = somaTags(sm.tags, rows); res.push({ tipo: 'Soma', nome: sm.nome, v: x.rec > x.total ? '+' + eur(x.rec) : eur(x.total), ir: () => abrirSomaMeses(sm) }); }
+    for (const sm of M.somas || []) if (semAc(sm.nome).includes(k)) { const x = valorSoma(sm.tags, rowsPeriodoT()); res.push({ tipo: 'Soma', nome: sm.nome, v: (x.modo === 'rec' ? '+' : '') + eur(x.v), ir: () => abrirSomaMeses(sm) }); }
     for (const c of contas()) if (semAc(c.conta).includes(k)) res.push({ tipo: 'Conta', nome: c.conta, v: 'saldo ' + eur(c.saldo), ir: () => verConta(c.conta) });
     const vt = o => o.d >= o.rc ? eur(o.d) : '+' + eur(o.rc);
     [...tagT].sort((a, b) => (b[1].d + b[1].rc) - (a[1].d + a[1].rc)).slice(0, 6).forEach(([t, o]) => res.push({ tipo: 'Hashtag', nome: '#' + t, v: vt(o), ir: () => { set({ multi: [t], tag: '', lista: '', categoria: '' }); irPara('movimentos'); } }));
@@ -1082,9 +1104,9 @@
     kp.push({ l: 'Gasto em ' + MES[+mA.slice(5, 7) - 1], v: eur(gM), s: dif == null ? 'este mês' : (dif <= 0 ? '▼ ' : '▲ ') + Math.abs(dif) + '% face ao mesmo dia do mês passado', cls: dif == null ? '' : dif <= 0 ? 'bom' : 'mau', ir: () => { set({ mes: mA, ano: mA.slice(0, 4) }); irPara('gastos'); } });
     const comLim = (M.somas || []).filter(sm => sm.limite > 0);
     if (comLim.length) {
-      const pm = S.rows.filter(r => r.mes === mA && r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta));
-      const lim = d3.sum(comLim, sm => sm.limite), usado = d3.sum(comLim, sm => Math.min(somaTags(sm.tags, pm).total, sm.limite * 5));
-      const passou = comLim.filter(sm => somaTags(sm.tags, pm).total > sm.limite).length;
+      const pm = S.rows.filter(r => r.mes === mA && (!S.conta || r.conta === S.conta));
+      const lim = d3.sum(comLim, sm => sm.limite), usado = d3.sum(comLim, sm => Math.min(valorSoma(sm.tags, pm).saiu, sm.limite * 5));
+      const passou = comLim.filter(sm => valorSoma(sm.tags, pm).saiu > sm.limite).length;
       kp.push({ l: 'Orçamentos do mês', v: Math.round(usado / lim * 100) + '%', s: passou ? passou + ' passaram o limite' : 'todos dentro do limite', cls: passou ? 'mau' : 'bom', ir: () => irPara('gastos') });
     } else kp.push({ l: 'Orçamentos', v: '—', s: 'põe limites nas Somas guardadas', ir: () => irPara('gastos') });
     $('kpis').replaceChildren(...kp.map(x => { const b = el('button', 'card kpi'); b.type = 'button'; const v = el('b', x.cls || '', x.v); const sub = el('span', x.cls || '', x.s); b.append(el('small', '', x.l), v, sub); if (x.ir) b.onclick = x.ir; return b; }));
@@ -1225,10 +1247,10 @@
   (() => { const s2 = $('anos-mes'); s2.replaceChildren(el('option', '', 'Ano inteiro'), ...MES.map((m, i) => { const o = el('option', '', m[0].toUpperCase() + m.slice(1)); o.value = pad2(i + 1); return o; })); s2.options[0].value = ''; s2.onchange = drawAnos; })();
   function drawAnos() {
     const mm = $('anos-mes').value, anos = [...new Set(S.rows.map(r => r.mes.slice(0, 4)))].sort();
-    const base = S.rows.filter(r => r.tipo !== 'Transferência' && (!S.conta || r.conta === S.conta) && (!mm || r.mes.slice(5, 7) === mm));
+    const base = S.rows.filter(r => (!S.conta || r.conta === S.conta) && (!mm || r.mes.slice(5, 7) === mm));
     const por = d3.group(base, r => r.mes.slice(0, 4));
     const linhas = [['Receitas', rs => d3.sum(rs, r => r.tipo === 'Receita' ? r.montante : 0), 1], ['Despesas', rs => -d3.sum(rs, r => r.tipo === 'Despesa' ? r.montante : 0), 0]];
-    const somaF = sm => rs => { const x = somaTags(sm.tags, rs); return x.rec > x.total ? x.rec : x.total; };
+    const somaF = sm => rs => valorSoma(sm.tags, rs).v;
     const ultAno = por.get(anos[anos.length - 1]) || [];
     // somas guardadas do maior para o menor valor (no ano mais recente)
     (M.somas || []).map(sm => [sm.nome, somaF(sm), 0, somaF(sm)(ultAno)]).sort((a, b) => b[3] - a[3]).forEach(l => linhas.push(l.slice(0, 3)));
@@ -1257,11 +1279,11 @@
   });
   function verificaAvisos() {
     if (!avisosOn()) return;
-    const mA = hoje().slice(0, 7), pm = S.rows.filter(r => r.mes === mA && r.tipo !== 'Transferência');
+    const mA = hoje().slice(0, 7), pm = S.rows.filter(r => r.mes === mA);
     let vistos; try { vistos = JSON.parse(store.get('saldo.avisos.vistos') || '{}'); } catch (e) { vistos = {}; }
     const novos = [];
     for (const sm of (M.somas || []).filter(x => x.limite > 0)) {
-      const v = somaTags(sm.tags, pm).total, fr = v / sm.limite, nivel = fr >= 1 ? 100 : fr >= 0.8 ? 80 : 0;
+      const v = valorSoma(sm.tags, pm).saiu, fr = v / sm.limite, nivel = fr >= 1 ? 100 : fr >= 0.8 ? 80 : 0;
       const kk = sm.id + ':' + mA;
       if (nivel && (vistos[kk] || 0) < nivel) { vistos[kk] = nivel; novos.push(nivel === 100 ? sm.nome + ': passaste o limite (' + eurR(v) + ' de ' + eurR(sm.limite) + ')' : sm.nome + ': já vais em ' + Math.round(fr * 100) + '% do limite (' + eurR(v) + ' de ' + eurR(sm.limite) + ')'); }
     }
