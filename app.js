@@ -746,7 +746,10 @@
     $('sm-sub').textContent = sm.tags.map(t => '#' + t).join(' + ') + ' · ' + (S.conta || 'todas as contas') + ' · ' + (S.ano || 'todos os anos');
     const tot = ehRec ? totR : totD, media = comV.length ? tot / meses.length : 0, topo = comV.slice().sort((a, b) => val(b) - val(a))[0];
     const st = (lab, v, cls) => { const d = el('div', 'sm-st'); d.append(el('span', 'sm-l', lab), el('b', cls || '', v)); return d; };
-    $('sm-resumo').replaceChildren(st(ehRec ? 'Recebido' : ehTr ? 'Transferido no total' : 'Gasto no total', (ehRec ? '+' : '') + eur(tot), ehRec ? 'pos' : ''), st('Média por mês', eur(media)), st(topo ? 'Mais alto · ' + MES3[+topo.slice(5, 7) - 1] : 'Mês mais alto', topo ? eur(val(topo)) : '—'));
+    // o que entrou com estas hashtags (ex.: reembolsos), ao lado do que se gastou
+    const comEntrou = !ehRec && !ehTr && totR > 0;
+    $('sm-resumo').classList.toggle('com-entrou', comEntrou);
+    $('sm-resumo').replaceChildren(st(ehRec ? 'Recebido' : ehTr ? 'Transferido no total' : 'Gasto no total', (ehRec ? '+' : '') + eur(tot), ehRec ? 'pos' : ''), ...(comEntrou ? [st('Entrou', '+' + eur(totR), 'pos')] : []), st('Média por mês', eur(media)), st(topo ? 'Mais alto · ' + MES3[+topo.slice(5, 7) - 1] : 'Mês mais alto', topo ? eur(val(topo)) : '—'));
     if (!meses.length) { $('sm-meses').replaceChildren(el('p', 'empty', 'Sem movimentos neste período.')); abrir('sh-somames'); return; }
     $('sm-meses').replaceChildren(...meses.map(k => {
       const v = val(k), o = m.get(k), b = el('button', 'sm-row' + (v ? '' : ' zero')); b.type = 'button';
@@ -757,7 +760,9 @@
       const atual = k === hoje().slice(0, 7);
       const topL = el('span', 'sm-top'); topL.append(el('span', 'sm-mes', nomeM(k) + (atual ? ' · até hoje' : '')), vBox);
       const tr = el('span', 'htr'), f = el('span', 'hfill'); f.style.width = (v ? Math.max(2, v / max * 100) : 0) + '%'; f.style.background = ehRec ? 'var(--pos)' : 'var(--ac)'; tr.append(f);
-      b.append(topL, tr, el('span', 'hp', (o ? o.n + (o.n === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos') + (temAnt && Math.abs(dif) >= 0.005 ? ' · ' + (dif > 0 ? 'mais' : 'menos') + ' do que em ' + MES[+prevMes(k).slice(5, 7) - 1] : '')));
+      const pe = el('span', 'hp sm-pe'); pe.append(el('span', null, (o ? o.n + (o.n === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos') + (temAnt && Math.abs(dif) >= 0.005 ? ' · ' + (dif > 0 ? 'mais' : 'menos') + ' do que em ' + MES[+prevMes(k).slice(5, 7) - 1] : '')));
+      if (comEntrou && o && o.rc > 0) pe.append(el('span', 'sm-entrou', '+' + eur(o.rc) + ' entrou'));
+      b.append(topL, tr, pe);
       b.onclick = () => { fechar('sh-somames'); set({ mes: k, ano: k.slice(0, 4), multi: sm.tags.slice(), tag: '', lista: '' }); irPara('movimentos'); };
       return b;
     }));
