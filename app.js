@@ -282,9 +282,13 @@
     const man = M.movimentos.filter(m => m && /^\d{4}-\d{2}-\d{2}$/.test(m.data)).flatMap(m => ocorrencias(m).map((data, k) => ({
       id: m.id, data, mes: data.slice(0, 7), montante: +m.montante, conta: m.conta, categoria: m.categoria, etiquetas: m.etiquetas || '',
       tipo: m.tipo, grupo: grupoDe(m.categoria, m.etiquetas, m.tipo), manual: true, serie: !!m.repetir && m.repetir !== 'nunca' }))).map(passaTransf);
+    // movimentos com data depois de hoje (ex.: prestações agendadas no MoneyStats) ficam de fora até chegar o dia,
+    // para não contarem nos saldos, nos totais nem nos meses
+    const hoje = isoDia(new Date()), todos = base.concat(man), jaFeitos = todos.filter(r => r.data <= hoje);
+    S.agendados = todos.length - jaFeitos.length;
     const vistos = new Map(), extra = M.tagsMov || {};
     // ord = posição no ficheiro (o MoneyStats exporta do mais antigo para o mais recente); os movimentos postos na app ficam depois
-    S.rows = base.concat(man).map((r, ord) => {
+    S.rows = jaFeitos.map((r, ord) => {
       // chave estável para guardar hashtags postas na app (ideia 8)
       const kb = r.manual ? 'm:' + r.id + ':' + r.data : [r.data, r.conta, r.montante, r.categoria].join('|');
       const n = (vistos.get(kb) || 0) + 1; vistos.set(kb, n);
@@ -2920,7 +2924,7 @@
     const local = modoLocal();
     $('dd-onde').textContent = local ? 'Neste iPhone' : 'No Dropbox';
     $('dd-copia').textContent = fmtQuando(store.get(COPIA_KEY));
-    $('dd-mov').textContent = S.rows.length + ' movimentos';
+    $('dd-mov').textContent = S.rows.length + ' movimentos' + (S.agendados ? ' · mais ' + S.agendados + ' com data futura, que contam quando chegar o dia' : '');
     $('dd-passar').hidden = local || !S.base || !S.base.length;
     $('dd-dropbox').hidden = !local || !ligadoDbx();
     $('dd-local-only').hidden = !local;
