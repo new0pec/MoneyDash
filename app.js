@@ -237,7 +237,7 @@
   const MAN_KEY = 'saldo.manuais';
   const normaliza = o => {
     o = o && typeof o === 'object' ? o : {};
-    return { versao: 1, movimentos: Array.isArray(o.movimentos) ? o.movimentos : [], grupos: o.grupos && typeof o.grupos === 'object' ? o.grupos : {}, contas: Array.isArray(o.contas) ? o.contas : [], saldos: o.saldos && typeof o.saldos === 'object' ? o.saldos : {}, capas: o.capas && typeof o.capas === 'object' ? o.capas : {}, limites: o.limites && typeof o.limites === 'object' ? o.limites : {}, regras: o.regras && typeof o.regras === 'object' ? o.regras : {}, listas: Array.isArray(o.listas) ? o.listas : [], somas: Array.isArray(o.somas) ? o.somas : [], contasOcultas: Array.isArray(o.contasOcultas) ? o.contasOcultas : [], ordemContas: Array.isArray(o.ordemContas) ? o.ordemContas : [], metas: Array.isArray(o.metas) ? o.metas : [], tagsMov: o.tagsMov && typeof o.tagsMov === 'object' ? o.tagsMov : {}, fixosOff: Array.isArray(o.fixosOff) ? o.fixosOff : [], comerciantes: Array.isArray(o.comerciantes) ? o.comerciantes : [] };
+    return { versao: 1, movimentos: Array.isArray(o.movimentos) ? o.movimentos : [], grupos: o.grupos && typeof o.grupos === 'object' ? o.grupos : {}, contas: Array.isArray(o.contas) ? o.contas : [], saldos: o.saldos && typeof o.saldos === 'object' ? o.saldos : {}, capas: o.capas && typeof o.capas === 'object' ? o.capas : {}, limites: o.limites && typeof o.limites === 'object' ? o.limites : {}, regras: o.regras && typeof o.regras === 'object' ? o.regras : {}, listas: Array.isArray(o.listas) ? o.listas : [], somas: Array.isArray(o.somas) ? o.somas : [], contasOcultas: Array.isArray(o.contasOcultas) ? o.contasOcultas : [], ordemContas: Array.isArray(o.ordemContas) ? o.ordemContas : [], metas: Array.isArray(o.metas) ? o.metas : [], tagsMov: o.tagsMov && typeof o.tagsMov === 'object' ? o.tagsMov : {}, fixosOff: Array.isArray(o.fixosOff) ? o.fixosOff : [], comerciantes: Array.isArray(o.comerciantes) ? o.comerciantes : [], transfCats: Array.isArray(o.transfCats) ? o.transfCats.filter(x => typeof x === 'string') : [] };
   };
   function migraNomes(o) {
     o.movimentos.forEach(m => { if (m) m.conta = nomeConta(m.conta); });
@@ -275,10 +275,13 @@
   }
   function compose() {
     MEMO = {};
-    const base = (S.base || []).map(r => r.tipo === 'Transferência' || !M.grupos[r.categoria] ? r : { ...r, grupo: M.grupos[r.categoria] });
+    // categorias que escolheste contar como transferência (Ajustes → Categorias): saem das despesas e receitas; comissões, juros e imposto do selo continuam a ser despesa
+    const tc = new Set(M.transfCats || []);
+    const passaTransf = r => tc.has(r.categoria) && r.tipo !== 'Transferência' && !(r.montante < 0 && CUSTO_BANCO.test(r.etiquetas || '')) ? { ...r, tipo: 'Transferência', grupo: 'Transferências' } : r;
+    const base = (S.base || []).map(passaTransf).map(r => r.tipo === 'Transferência' || !M.grupos[r.categoria] ? r : { ...r, grupo: M.grupos[r.categoria] });
     const man = M.movimentos.filter(m => m && /^\d{4}-\d{2}-\d{2}$/.test(m.data)).flatMap(m => ocorrencias(m).map((data, k) => ({
       id: m.id, data, mes: data.slice(0, 7), montante: +m.montante, conta: m.conta, categoria: m.categoria, etiquetas: m.etiquetas || '',
-      tipo: m.tipo, grupo: grupoDe(m.categoria, m.etiquetas, m.tipo), manual: true, serie: !!m.repetir && m.repetir !== 'nunca' })));
+      tipo: m.tipo, grupo: grupoDe(m.categoria, m.etiquetas, m.tipo), manual: true, serie: !!m.repetir && m.repetir !== 'nunca' }))).map(passaTransf);
     const vistos = new Map(), extra = M.tagsMov || {};
     // ord = posição no ficheiro (o MoneyStats exporta do mais antigo para o mais recente); os movimentos postos na app ficam depois
     S.rows = base.concat(man).map((r, ord) => {
@@ -580,7 +583,7 @@
     if (!sel.length) { bar.replaceChildren(el('div', 'hs-n', 'Toca nas hashtags para somar')); bar.classList.remove('on'); }
     else {
       const r = somaTags(sel, rows), info = el('div', 'hs-info');
-      info.append(el('div', 'hs-v', eur(r.total)), el('div', 'hs-n', r.n + ' movimentos · ' + (tot ? Math.round(r.total / tot * 100) : 0) + '% das despesas'), el('div', 'hs-t', sel.map(t => '#' + t).join(' + ')));
+      info.append(el('div', 'hs-v', eur(r.total)), el('div', 'hs-n', r.n + (r.n === 1 ? ' movimento · ' : ' movimentos · ') + (tot ? Math.round(r.total / tot * 100) : 0) + '% das despesas'), el('div', 'hs-t', sel.map(t => '#' + t).join(' + ')));
       const acts = el('div', 'hs-acts');
       const bt = (txt, fn, cls) => { const x = el('button', cls || 'hs-b', txt); x.type = 'button'; x.onclick = fn; return x; };
       acts.append(bt('Guardar', () => abrirSoma(null, sel)),
@@ -624,9 +627,9 @@
       // hashtags de receitas (ex.: #Salário) mostram o que entrou, a verde
       const ehRec = r.modo === 'rec', ehTr = r.modo === 'transf';
       const v = el('div', 'sc-v' + (ehRec ? ' pos' : ''), (ehRec ? '+' : '') + eur(r.v));
-      const sub = ehRec ? r.nRec + ' movimentos · ' + (totRec ? Math.round(r.rec / totRec * 100) : 0) + '% das receitas'
+      const sub = ehRec ? r.nRec + (r.nRec === 1 ? ' movimento · ' : ' movimentos · ') + (totRec ? Math.round(r.rec / totRec * 100) : 0) + '% das receitas'
         : ehTr ? r.nTr + (r.nTr === 1 ? ' transferência' : ' transferências') + ' · fora das despesas'
-        : r.n + ' movimentos · ' + (tot ? Math.round(r.total / tot * 100) : 0) + '% das despesas';
+        : r.n + (r.n === 1 ? ' movimento · ' : ' movimentos · ') + (tot ? Math.round(r.total / tot * 100) : 0) + '% das despesas';
       const foot = el('div', 'sc-foot'); foot.append(el('span', 'sc-sub', sub), ver);
       const extra = ehRec ? (r.total > 0 ? 'Despesas: ' + eur(r.total) : '') : (r.rec > 0 ? 'Receitas: +' + eur(r.rec) : '');
       const blocos = [top, v, el('div', 'sc-sub', ehRec ? 'Recebido' : ehTr ? 'Transferido' : 'Gasto'), ...(extra ? [el('div', 'sc-sub', extra)] : []), ...(!ehTr && r.nTr ? [el('div', 'sc-sub', 'Transferido: ' + eur(r.tr))] : [])];
@@ -2525,8 +2528,9 @@
   // ---------- Comerciantes: criar novos e escolher a capa de cada um ----------
   function abrirComerciantes() {
     const q = $('cm-nome').value.trim().replace(/\s+/g, ' '), qn = semAcento(q);
-    const cont = new Map(); for (const r of S.rows) if (r.tipo !== 'Transferência') cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
-    const todos = listaCats(), existe = !!q && todos.some(c => semAcento(c) === qn);
+    const tcs = new Set(M.transfCats || []);
+    const cont = new Map(); for (const r of S.rows) if (r.tipo !== 'Transferência' || tcs.has(r.categoria)) cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
+    const todos = [...new Set(listaCats().concat([...tcs]))].sort((a, b) => a.localeCompare(b, 'pt')), existe = !!q && todos.some(c => semAcento(c) === qn);
     $('cm-criar').disabled = !q || existe;
     $('cm-msg').textContent = existe ? 'Já existe uma categoria com esse nome.' : '';
     // a hashtag só aparece quando há um nome novo para criar
@@ -2536,7 +2540,7 @@
       const n = cont.get(c) || 0, row = el('div', 'mf-row cm-row');
       const b = el('button', 'cm-abre'); b.type = 'button'; b.setAttribute('aria-label', c);
       const t = el('span', 'mf-ico', ico(c)); t.style.background = gcol(grupoDe(c, '', 'Despesa')); aplicaCapa(t, c);
-      const tags = tagsCom(c), sub = el('small', null, n ? n + (n === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos');
+      const tags = tagsCom(c), sub = el('small', null, (n ? n + (n === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos') + (tcs.has(c) ? ' · conta como transferência' : ''));
       if (tags.length) sub.append(' · ', el('span', 'cm-tags', tags.map(x => '#' + x).join(' ')));
       const lab = el('span', 'cm-lab'); lab.append(el('span', 'mf-lab', c), sub);
       b.append(t, lab, el('span', 'mf-val', estadoCapa(c)), el('span', 'mf-chev', '›'));
@@ -2583,7 +2587,9 @@
   let CM1 = null;
   function abrirCm1(c) {
     CM1 = c;
-    const cont = S.rows.filter(r => r.categoria === c && r.tipo !== 'Transferência').length;
+    const eTc = (M.transfCats || []).includes(c);
+    const cont = S.rows.filter(r => r.categoria === c && (r.tipo !== 'Transferência' || eTc)).length;
+    $('cm1-transf').checked = eTc;
     const ic = $('cm1-ico'); ic.className = 'mf-ico cm1-ico'; ic.textContent = ico(c); ic.style.background = gcol(grupoDe(c, '', 'Despesa')); aplicaCapa(ic, c);
     $('cm1-nome').textContent = c; $('cm1-n').textContent = cont ? cont + (cont === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos';
     $('cm1-capa-val').textContent = estadoCapa(c);
@@ -2611,6 +2617,12 @@
   $('cm1-tag').addEventListener('input', () => { $('cm1-add').disabled = !partirTags($('cm1-tag').value).length; });
   $('cm1-form').addEventListener('submit', e => { e.preventDefault(); if (CM1) juntaTags(CM1, partirTags($('cm1-tag').value)); });
   $('cm1-capa').addEventListener('click', () => { if (CM1) abrirFotos(CM1, 'Capa de ' + CM1, () => abrirCm1(CM1)); });
+  $('cm1-transf').addEventListener('change', e => {
+    if (!CM1) return;
+    const c = CM1, on = e.target.checked, l = new Set(M.transfCats || []);
+    on ? l.add(c) : l.delete(c); M.transfCats = [...l].sort((a, b) => a.localeCompare(b, 'pt'));
+    compose(); saveManuais(on ? c + ' passa a contar como transferência' : c + ' volta a contar nas despesas e receitas'); abrirCm1(c);
+  });
   $('cm1-voltar').addEventListener('click', () => { fechar('sh-cm1'); $('cm1-tag').value = ''; abrirComerciantes(); });
 
   // ---------- Hashtags, regras por comerciante e listas (filtros guardados) ----------
