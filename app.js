@@ -282,9 +282,9 @@
     const man = M.movimentos.filter(m => m && /^\d{4}-\d{2}-\d{2}$/.test(m.data)).flatMap(m => ocorrencias(m).map((data, k) => ({
       id: m.id, data, mes: data.slice(0, 7), montante: +m.montante, conta: m.conta, categoria: m.categoria, etiquetas: m.etiquetas || '',
       tipo: m.tipo, grupo: grupoDe(m.categoria, m.etiquetas, m.tipo), manual: true, serie: !!m.repetir && m.repetir !== 'nunca' }))).map(passaTransf);
-    // movimentos com data depois de hoje (ex.: prestações agendadas no MoneyStats) ficam de fora até chegar o dia,
-    // para não contarem nos saldos, nos totais nem nos meses
-    const hoje = isoDia(new Date()), todos = base.concat(man), jaFeitos = todos.filter(r => r.data <= hoje);
+    // movimentos com data até ao fim deste mês contam já (como o "Saldo fim do mês" do MoneyStats);
+    // os de meses seguintes (ex.: prestações agendadas) ficam de fora até chegar o mês
+    const ag = new Date(), fimMes = isoDia(new Date(ag.getFullYear(), ag.getMonth() + 1, 0, 12)), todos = base.concat(man), jaFeitos = todos.filter(r => r.data <= fimMes);
     S.agendados = todos.length - jaFeitos.length;
     const vistos = new Map(), extra = M.tagsMov || {};
     // ord = posição no ficheiro (o MoneyStats exporta do mais antigo para o mais recente); os movimentos postos na app ficam depois
@@ -2949,7 +2949,7 @@
     const local = modoLocal();
     $('dd-onde').textContent = local ? 'Neste iPhone' : 'No Dropbox';
     $('dd-copia').textContent = fmtQuando(store.get(COPIA_KEY));
-    $('dd-mov').textContent = S.rows.length + ' movimentos' + (S.agendados ? ' · mais ' + S.agendados + ' com data futura, que contam quando chegar o dia' : '');
+    $('dd-mov').textContent = S.rows.length + ' movimentos' + (S.agendados ? ' · mais ' + S.agendados + (S.agendados === 1 ? ' de um mês seguinte, que conta' : ' de meses seguintes, que contam') + ' quando chegar o mês' : '');
     $('dd-passar').hidden = local || !S.base || !S.base.length;
     $('dd-dropbox').hidden = !local || !ligadoDbx();
     $('dd-local-only').hidden = !local;
