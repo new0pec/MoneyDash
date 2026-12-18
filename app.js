@@ -806,8 +806,7 @@
     $('so-nome').value = sm ? sm.nome : '';
     $('so-lim').value = sm && sm.limite ? String(sm.limite).replace('.', ',') : '';
     const todas = [...new Set(S.rows.flatMap(r => r.ftags || []))].sort((a, b) => a.localeCompare(b, 'pt'));
-    const ordem = [...SE.tags].filter(t => todas.includes(t)).concat(todas.filter(t => !SE.tags.has(t)));
-    chipsMulti($('so-tags'), ordem, SE.tags, '#', () => { $('so-cont').textContent = SE.tags.size ? '· ' + SE.tags.size + ' escolhidas' : ''; });
+    chipsMulti($('so-tags'), todas, SE.tags, '#', () => { $('so-cont').textContent = SE.tags.size ? '· ' + SE.tags.size + ' escolhidas' : ''; });
     // conta: a escolhida, a sugerida pelo nome ou nenhuma; no fim, a opção de criar uma conta que ainda não está na app
     SE.auto = sm ? contaAuto(sm) : null;
     const sc = $('so-conta'), atual = sm ? ('conta' in sm ? sm.conta : SE.auto ? SE.auto.conta : '') : '';
@@ -2704,9 +2703,27 @@
 
   // Listas: filtros guardados
   let LE = null;
+  // as escolhidas ficam sempre no início (pela ordem em que as escolheste) e as outras por ordem alfabética;
+  // também aparecem as escolhidas que já não têm movimentos, para as poderes tirar
   function chipsMulti(box, opcoes, sel, pref, aoMudar) {
-    box.replaceChildren(...opcoes.map(o => { const b = el('button', 'lchip' + (sel.has(o) ? ' on' : ''), (pref || '') + o); b.type = 'button';
-      b.onclick = () => { sel.has(o) ? sel.delete(o) : sel.add(o); b.classList.toggle('on'); if (aoMudar) aoMudar(); }; return b; }), el('p', 'chip-vazio', 'Nada encontrado.'));
+    const extra = [...sel].filter(o => !opcoes.includes(o)), bot = new Map();
+    const base = extra.length ? opcoes.concat(extra).sort((x, y) => String(x).localeCompare(String(y), 'pt')) : opcoes;
+    const ordena = anima => {
+      const antes = new Map([...bot].filter(([, b]) => anima && !b.hidden && b.isConnected).map(([o, b]) => [o, b.getBoundingClientRect()]));
+      const nova = [...sel].filter(o => bot.has(o)).concat(base.filter(o => !sel.has(o)));
+      nova.forEach(o => box.insertBefore(bot.get(o), vazio));
+      if (!anima || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      // movimento suave até ao novo lugar
+      for (const [o, r0] of antes) {
+        const b = bot.get(o), r1 = b.getBoundingClientRect(), dx = r0.left - r1.left, dy = r0.top - r1.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+        b.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+    };
+    const vazio = el('p', 'chip-vazio', 'Nada encontrado.');
+    for (const o of base) { const b = el('button', 'lchip' + (sel.has(o) ? ' on' : ''), (pref || '') + o); b.type = 'button'; b.setAttribute('aria-pressed', sel.has(o));
+      b.onclick = () => { sel.has(o) ? sel.delete(o) : sel.add(o); b.classList.toggle('on', sel.has(o)); b.setAttribute('aria-pressed', sel.has(o)); ordena(true); if (aoMudar) aoMudar(); }; bot.set(o, b); }
+    box.replaceChildren(vazio); ordena();
     const q = document.querySelector('[data-filtra="' + box.id + '"]'); if (q) { q.value = ''; filtraChips(box, ''); }
     if (aoMudar) aoMudar();
   }
