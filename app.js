@@ -741,7 +741,6 @@
     const todos = [...new Set(S.rows.map(r => r.mes))].filter(x => !S.ano || x.slice(0, 4) === S.ano).sort();
     let meses = todos;
     if (m.size) { const ks = [...m.keys()].sort(); meses = todos.filter(x => x >= ks[0]); }
-    meses = meses.slice().reverse();
     const val = k => { const o = m.get(k); return o ? (ehRec ? o.rc : o.d) : 0; };
     const max = d3.max(meses, val) || 1, comV = meses.filter(k => val(k) > 0);
     const varios = new Set(meses.map(k => k.slice(0, 4))).size > 1;
