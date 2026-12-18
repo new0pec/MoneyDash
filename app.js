@@ -818,7 +818,7 @@
       cab.onclick = () => ver(cat);
       const mm = d3.rollup(rs, v => ({ s: -d3.sum(v, r => r.tipo === 'Despesa' ? r.montante : 0), e: d3.sum(v, r => r.tipo === 'Receita' ? r.montante : 0) }), r => r.mes);
       const tb = el('table', 'smc-t'), th = el('tr'); th.append(el('th', '', ''), el('th', '', 'Saiu'), el('th', '', 'Entrou')); tb.append(th);
-      for (const k of [...mm.keys()].sort().reverse()) {
+      for (const k of [...mm.keys()].sort()) {
         const o = mm.get(k), tr = el('tr'); tr.append(td(fmtM(k)), o.s > 0 ? td(eur(o.s)) : td('—', 'smc-nada'), entrou(o.e));
         tr.setAttribute('aria-label', cat + ', ' + fmtM(k) + ': saiu ' + eur(o.s) + ', entrou ' + eur(o.e));
         tb.append(linha(tr, () => ver(cat, k)));
