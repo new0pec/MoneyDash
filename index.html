@@ -458,6 +458,7 @@ span.mf-num{color:var(--muted);font-weight:500}
 .sc-nome{font-weight:700;font-size:15px}
 .sc-v{font-size:26px;font-weight:800;letter-spacing:-.5px}
 .sc-v.pos{color:var(--pos)}
+.sc-v.neg{color:var(--neg)}
 .scard{cursor:pointer;transition:transform .15s}
 .a-ordenar .scard{position:relative;cursor:default;animation:soTreme .5s ease-in-out infinite alternate;padding-top:22px}
 .a-ordenar .scard:nth-child(2n){animation-delay:-.25s}
@@ -488,7 +489,8 @@ span.mf-num{color:var(--muted);font-weight:500}
 .smc-t td{text-align:right;padding:7px 0;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .smc-t td:first-child{text-align:left}
 .smc-t tr[role=link]{cursor:pointer}.smc-t tr[role=link]:active td{background:color-mix(in srgb,var(--fg) 6%,transparent)}
-.smc-t td.pos{color:var(--pos);font-weight:600}.smc-t td.smc-nada{color:var(--muted)}
+.smc-t td.pos{color:var(--pos);font-weight:600}.smc-t td.neg{color:var(--neg);font-weight:600}
+.smc-t4{font-size:13px}.smc-t4 th:first-child{width:24%;text-align:left}.smc-t4 th{padding-top:6px}.smc-t4 td+td{padding-left:4px}.smc-t4 .smc-tot td{font-size:12.5px;font-weight:700}.smc-t td.smc-nada{color:var(--muted)}
 .smc-tot td{font-weight:800;border-top:1.5px solid color-mix(in srgb,var(--fg) 25%,transparent)}
 .sm-entrou{color:var(--pos);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sm-st{border-radius:14px;padding:10px;background:color-mix(in srgb,var(--fg) 7%,transparent);display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -1342,6 +1344,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800404"></script>
+<script src="app.js?v=1796800405"></script>
 </body>
 </html>

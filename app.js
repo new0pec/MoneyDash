@@ -541,22 +541,20 @@
     const rec = rows.filter(r => r.tipo === 'Receita' && (r.ftags || []).some(t => tags.includes(t)));
     return { total: -d3.sum(sel, r => r.montante), n: sel.length, rec: d3.sum(rec, r => r.montante), nRec: rec.length };
   }
-  // Transferências com a hashtag (ex.: pagar o cartão de crédito). O mesmo pagamento pode aparecer nas duas contas
-  // (sai de uma, entra na outra): em cada mês conta só o lado maior, para não somar a dobrar
-  function transfTags(tags, rows) {
-    const m = new Map();
-    for (const r of rows) if (r.tipo === 'Transferência' && (r.ftags || []).some(t => tags.includes(t))) {
-      const o = m.get(r.mes) || { s: 0, nS: 0, e: 0, nE: 0 }; if (r.montante < 0) { o.s -= r.montante; o.nS++; } else { o.e += r.montante; o.nE++; } m.set(r.mes, o);
-    }
-    let v = 0, n = 0; for (const o of m.values()) if (o.s >= o.e) { v += o.s; n += o.nS; } else { v += o.e; n += o.nE; }
-    return { v, n };
+  // Hashtags com transferências entre contas tuas (ex.: pagar o cartão de crédito): conta-se como o MoneyStats,
+  // o que entrou, o que saiu e o total. As transferências nunca entram no total das despesas
+  const temTransf = tags => memo('tt:' + tags.join('\u0001'), () => S.rows.some(r => r.tipo === 'Transferência' && (r.ftags || []).some(t => tags.includes(t))));
+  function movTags(tags, rows) {
+    const sel = rows.filter(r => (r.ftags || []).some(t => tags.includes(t)));
+    const ent = d3.sum(sel, r => r.montante > 0 ? r.montante : 0), sai = -d3.sum(sel, r => r.montante < 0 ? r.montante : 0);
+    return { ent, sai, net: Math.round((ent - sai) * 100) / 100, nMov: sel.length };
   }
-  // Valor de uma soma guardada: o que entrou, o que se gastou ou, se só houver transferências, o que se transferiu.
-  // As transferências nunca entram no total das despesas. rows tem de as incluir
+  // Valor de uma soma guardada: o que entrou, o que se gastou ou, com transferências, o total como no MoneyStats. rows tem de incluir as transferências
   function valorSoma(tags, rows) {
-    const x = somaTags(tags, rows), tr = transfTags(tags, rows);
-    const modo = x.rec > 0 && x.rec >= x.total ? 'rec' : !x.n && !x.nRec && tr.n ? 'transf' : 'gasto';
-    return { ...x, tr: tr.v, nTr: tr.n, modo, v: modo === 'rec' ? x.rec : modo === 'transf' ? tr.v : x.total, saiu: modo === 'transf' ? tr.v : x.total };
+    const x = somaTags(tags, rows);
+    if (temTransf(tags)) { const mv = movTags(tags, rows); return { ...x, ...mv, modo: 'mov', v: mv.net, saiu: mv.sai }; }
+    const modo = x.rec > 0 && x.rec >= x.total ? 'rec' : 'gasto';
+    return { ...x, modo, v: modo === 'rec' ? x.rec : x.total, saiu: x.total };
   }
   function drawGroups() {
     const rows = rowsPeriodo(), desp = rows.filter(r => r.tipo === 'Despesa'), tot = -d3.sum(desp, r => r.montante), m = new Map();
@@ -629,20 +627,20 @@
       const ver = el('button', 'link', 'Ver movimentos'); ver.type = 'button'; ver.onclick = () => { set({ multi: sm.tags.slice(), tag: '', lista: '' }); irPara('movimentos'); };
       const tags = el('div', 'sc-tags'); tags.append(...sm.tags.map(t => el('span', 'sc-tag', '#' + t)));
       // hashtags de receitas (ex.: #Salário) mostram o que entrou, a verde
-      const ehRec = r.modo === 'rec', ehTr = r.modo === 'transf';
-      const v = el('div', 'sc-v' + (ehRec ? ' pos' : ''), (ehRec ? '+' : '') + eur(r.v));
+      const ehRec = r.modo === 'rec', ehMov = r.modo === 'mov';
+      const v = ehMov ? el('div', 'sc-v' + (r.v > 0 ? ' pos' : r.v < 0 ? ' neg' : ''), (r.v > 0 ? '+' : '') + eur(r.v)) : el('div', 'sc-v' + (ehRec ? ' pos' : ''), (ehRec ? '+' : '') + eur(r.v));
       const sub = ehRec ? r.nRec + (r.nRec === 1 ? ' movimento · ' : ' movimentos · ') + (totRec ? Math.round(r.rec / totRec * 100) : 0) + '% das receitas'
-        : ehTr ? r.nTr + (r.nTr === 1 ? ' transferência' : ' transferências') + ' · fora das despesas'
+        : ehMov ? r.nMov + (r.nMov === 1 ? ' movimento' : ' movimentos') + ' · com transferências'
         : r.n + (r.n === 1 ? ' movimento · ' : ' movimentos · ') + (tot ? Math.round(r.total / tot * 100) : 0) + '% das despesas';
       const foot = el('div', 'sc-foot'); foot.append(el('span', 'sc-sub', sub), ver);
-      const extra = ehRec ? (r.total > 0 ? 'Despesas: ' + eur(r.total) : '') : (r.rec > 0 ? 'Receitas: +' + eur(r.rec) : '');
-      const blocos = [top, v, el('div', 'sc-sub', ehRec ? 'Recebido' : ehTr ? 'Transferido' : 'Gasto'), ...(extra ? [el('div', 'sc-sub', extra)] : []), ...(!ehTr && r.nTr ? [el('div', 'sc-sub', 'Transferido: ' + eur(r.tr))] : [])];
+      const extra = ehMov ? 'Entrou +' + eur(r.ent) + ' · Saiu ' + eur(r.sai) : ehRec ? (r.total > 0 ? 'Despesas: ' + eur(r.total) : '') : (r.rec > 0 ? 'Receitas: +' + eur(r.rec) : '');
+      const blocos = [top, v, el('div', 'sc-sub', ehRec ? 'Recebido' : ehMov ? 'Total' : 'Gasto'), ...(extra ? [el('div', 'sc-sub', extra)] : [])];
       // 1. Orçamento por mês
       if (!ehRec && sm.limite > 0) {
         const nM = nMesesPeriodo(), lim = sm.limite * nM, fr = lim ? r.saiu / lim : 0;
         const cor = fr >= 1 ? 'var(--neg)' : fr >= 0.8 ? '#FF9F0A' : 'var(--pos)';
         const tr = el('div', 'sc-orc'), f = el('i'); f.style.width = Math.min(100, fr * 100) + '%'; f.style.background = cor; tr.append(f);
-        tr.setAttribute('role', 'img'); tr.setAttribute('aria-label', (ehTr ? 'Transferido ' : 'Gasto ') + eur(r.saiu) + ' de ' + eur(lim));
+        tr.setAttribute('role', 'img'); tr.setAttribute('aria-label', (ehMov ? 'Saiu ' : 'Gasto ') + eur(r.saiu) + ' de ' + eur(lim));
         const txt = fr >= 1 ? 'Passou ' + eur(r.saiu - lim) + ' do limite de ' + eur(lim) : 'Faltam ' + eur(lim - r.saiu) + ' de ' + eur(lim);
         const t = el('div', 'sc-orc-t', txt + (nM > 1 ? ' (' + nM + ' meses)' : '')); t.style.color = fr >= 1 ? 'var(--neg)' : '';
         blocos.push(tr, t);
@@ -721,12 +719,12 @@
   }
   function comparaMes(tags, modo) {
     const k = mesRef(); if (!k) return null;
-    const ant = prevMes(k), pm = memo('porMes', () => d3.group(S.rows.filter(r => !S.conta || r.conta === S.conta), r => r.mes)), ehRec = modo === 'rec', ehTr = modo === 'transf';
-    const val = mes => { const x = valorSoma(tags, pm.get(mes) || []); return ehRec ? x.rec : ehTr ? x.tr : x.total; };
+    const ant = prevMes(k), pm = memo('porMes', () => d3.group(S.rows.filter(r => !S.conta || r.conta === S.conta), r => r.mes)), ehRec = modo === 'rec', ehMov = modo === 'mov';
+    const val = mes => { const x = valorSoma(tags, pm.get(mes) || []); return ehRec ? x.rec : ehMov ? x.net : x.total; };
     const a = val(k), b = val(ant); if (!a && !b) return null;
     const d = a - b, nomeAnt = MES[+ant.slice(5, 7) - 1], nomeK = MES[+k.slice(5, 7) - 1];
     const bom = ehRec ? d >= 0 : d <= 0;
-    const e = el('div', 'sc-cmp ' + (Math.abs(d) < 0.005 || ehTr ? 'igual' : bom ? 'bom' : 'mau'));
+    const e = el('div', 'sc-cmp ' + (Math.abs(d) < 0.005 || ehMov ? 'igual' : bom ? 'bom' : 'mau'));
     e.textContent = Math.abs(d) < 0.005 ? '= igual a ' + nomeAnt : (d > 0 ? '▲ ' : '▼ ') + eur(Math.abs(d)) + ' em ' + nomeK + ' face a ' + nomeAnt;
     return e;
   }
@@ -734,11 +732,10 @@
   // Valor de cada mês de uma soma guardada (segue o ano e a conta do topo, ignora o mês)
   function abrirSomaMeses(sm) {
     const comT = S.rows.filter(r => (!S.conta || r.conta === S.conta) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (r.ftags || []).some(t => sm.tags.includes(t)));
-    // só transferências (ex.: pagar o cartão): mostra o que se transferiu em cada mês
-    const ehTr = comT.length > 0 && comT.every(r => r.tipo === 'Transferência'), rows = ehTr ? [] : comT.filter(r => r.tipo !== 'Transferência');
+    if (temTransf(sm.tags)) return mesesMov(sm, comT);
+    const rows = comT.filter(r => r.tipo !== 'Transferência');
     const m = new Map();
     for (const r of rows) { const o = m.get(r.mes) || { d: 0, rc: 0, n: 0 }; if (r.tipo === 'Despesa') o.d -= r.montante; else if (r.tipo === 'Receita') o.rc += r.montante; o.n++; m.set(r.mes, o); }
-    if (ehTr) for (const [k, rs] of d3.group(comT, r => r.mes)) { const x = transfTags(sm.tags, rs); m.set(k, { d: x.v, rc: 0, n: x.n }); }
     const totD = d3.sum([...m.values()], o => o.d), totR = d3.sum([...m.values()], o => o.rc), ehRec = totR > 0 && totR >= totD;
     // todos os meses do período, mesmo sem movimentos
     const todos = [...new Set(S.rows.map(r => r.mes))].filter(x => !S.ano || x.slice(0, 4) === S.ano).sort();
@@ -754,16 +751,16 @@
     const tot = ehRec ? totR : totD, media = comV.length ? tot / meses.length : 0, topo = comV.slice().sort((a, b) => val(b) - val(a))[0];
     const st = (lab, v, cls) => { const d = el('div', 'sm-st'); d.append(el('span', 'sm-l', lab), el('b', cls || '', v)); return d; };
     // o que entrou com estas hashtags (ex.: reembolsos), ao lado do que se gastou
-    const comEntrou = !ehRec && !ehTr && totR > 0;
+    const comEntrou = !ehRec && totR > 0;
     $('sm-resumo').classList.toggle('com-entrou', comEntrou);
-    $('sm-resumo').replaceChildren(st(ehRec ? 'Recebido' : ehTr ? 'Transferido no total' : 'Gasto no total', (ehRec ? '+' : '') + eur(tot), ehRec ? 'pos' : ''), ...(comEntrou ? [st('Entrou', '+' + eur(totR), 'pos')] : []), st('Média por mês', eur(media)), st(topo ? 'Mais alto · ' + MES3[+topo.slice(5, 7) - 1] : 'Mês mais alto', topo ? eur(val(topo)) : '—'));
+    $('sm-resumo').replaceChildren(st(ehRec ? 'Recebido' : 'Gasto no total', (ehRec ? '+' : '') + eur(tot), ehRec ? 'pos' : ''), ...(comEntrou ? [st('Entrou', '+' + eur(totR), 'pos')] : []), st('Média por mês', eur(media)), st(topo ? 'Mais alto · ' + MES3[+topo.slice(5, 7) - 1] : 'Mês mais alto', topo ? eur(val(topo)) : '—'));
     if (!meses.length) { $('sm-meses').replaceChildren(el('p', 'empty', 'Sem movimentos neste período.')); abrir('sh-somames'); return; }
     $('sm-meses').replaceChildren(...meses.map(k => {
       const v = val(k), o = m.get(k), b = el('button', 'sm-row' + (v ? '' : ' zero')); b.type = 'button';
       // valor do mês e diferença face ao mês anterior (▲ mais / ▼ menos)
       const ant = val(prevMes(k)), dif = v - ant, temAnt = m.has(prevMes(k)) || ant;
       const vBox = el('span', 'sm-vbox'); vBox.append(el('span', 'sm-v' + (ehRec && v ? ' pos' : ''), v ? (ehRec ? '+' : '') + eur(v) : '—'));
-      if (temAnt && Math.abs(dif) >= 0.005) { const bom = ehRec ? dif > 0 : dif < 0; vBox.append(el('span', 'sm-dif ' + (ehTr ? '' : bom ? 'bom' : 'mau'), (dif > 0 ? '▲ ' : '▼ ') + eur(Math.abs(dif)))); }
+      if (temAnt && Math.abs(dif) >= 0.005) { const bom = ehRec ? dif > 0 : dif < 0; vBox.append(el('span', 'sm-dif ' + (bom ? 'bom' : 'mau'), (dif > 0 ? '▲ ' : '▼ ') + eur(Math.abs(dif)))); }
       const atual = k === hoje().slice(0, 7);
       const topL = el('span', 'sm-top'); topL.append(el('span', 'sm-mes', nomeM(k) + (atual ? ' · até hoje' : '')), vBox);
       const tr = el('span', 'htr'), f = el('span', 'hfill'); f.style.width = (v ? Math.max(2, v / max * 100) : 0) + '%'; f.style.background = ehRec ? 'var(--pos)' : 'var(--ac)'; tr.append(f);
@@ -773,7 +770,35 @@
       b.onclick = () => { fechar('sh-somames'); set({ mes: k, ano: k.slice(0, 4), multi: sm.tags.slice(), tag: '', lista: '' }); irPara('movimentos'); };
       return b;
     }));
-    desenhaComerciantesSoma(sm, ehTr ? [] : rows);
+    desenhaComerciantesSoma(sm, rows);
+    abrir('sh-somames');
+  }
+  // Com transferências: como o relatório de lucros e perdas do MoneyStats, um mês por linha com o que entrou, o que saiu e o total
+  function mesesMov(sm, rows) {
+    const assina = v => (v > 0 ? '+' : '') + eur(v), cls = v => v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : 'smc-nada';
+    const t = movTags(sm.tags, rows), por = d3.group(rows, r => r.mes), meses = [...por.keys()].sort();
+    const varios = new Set(meses.map(k => k.slice(0, 4))).size > 1;
+    const nomeM = k => { const n = varios ? MES3[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4) : MES[+k.slice(5, 7) - 1]; return n[0].toUpperCase() + n.slice(1); };
+    $('sm-title').textContent = sm.nome;
+    $('sm-sub').textContent = sm.tags.map(x => '#' + x).join(' + ') + ' · ' + (S.conta || 'todas as contas') + ' · ' + (S.ano || 'todos os anos') + ' · inclui transferências entre as tuas contas';
+    const st = (lab, v, c) => { const d = el('div', 'sm-st'); d.append(el('span', 'sm-l', lab), el('b', c || '', v)); return d; };
+    $('sm-resumo').classList.remove('com-entrou');
+    $('sm-resumo').replaceChildren(st('Total', assina(t.net), cls(t.net) === 'smc-nada' ? '' : cls(t.net)), st('Entrou', '+' + eur(t.ent), 'pos'), st('Saiu', eur(t.sai)));
+    desenhaComerciantesSoma(sm, []);
+    if (!meses.length) { $('sm-meses').replaceChildren(el('p', 'empty', 'Sem movimentos neste período.')); abrir('sh-somames'); return; }
+    const td = (x, c) => el('td', c || '', x);
+    const tb = el('table', 'smc-t smc-t4'), th = el('tr'); th.append(el('th', '', 'Mês'), el('th', '', 'Entrou'), el('th', '', 'Saiu'), el('th', '', 'Total')); tb.append(th);
+    for (const k of meses) {
+      const o = movTags(sm.tags, por.get(k)), tr = el('tr');
+      tr.append(td(nomeM(k)), o.ent > 0 ? td('+' + eur(o.ent), 'pos') : td('—', 'smc-nada'), o.sai > 0 ? td(eur(o.sai)) : td('—', 'smc-nada'), td(assina(o.net), cls(o.net)));
+      tr.tabIndex = 0; tr.setAttribute('role', 'link'); tr.setAttribute('aria-label', nomeM(k) + ': entrou ' + eur(o.ent) + ', saiu ' + eur(o.sai) + ', total ' + eur(o.net));
+      const ir = () => { fechar('sh-somames'); set({ mes: k, ano: k.slice(0, 4), multi: sm.tags.slice(), tag: '', lista: '' }); irPara('movimentos'); };
+      tr.onclick = ir; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } };
+      tb.append(tr);
+    }
+    const tt = el('tr', 'smc-tot'); tt.append(td('Total'), td('+' + eur(t.ent), 'pos'), td(eur(t.sai)), td(assina(t.net), cls(t.net))); tb.append(tt);
+    const box = el('div', 'smc'); box.append(tb);
+    $('sm-meses').replaceChildren(box);
     abrir('sh-somames');
   }
   // Por comerciante: uma tabela por comerciante (ordem alfabética), com o que saiu e o que entrou em cada mês
@@ -971,7 +996,7 @@
       for (const t of r.ftags || []) if (semAc(t).includes(k)) { const o = tagT.get(t) || { d: 0, rc: 0 }; if (r.tipo === 'Despesa') o.d -= r.montante; else o.rc += r.montante; tagT.set(t, o); }
       if (semAc(r.categoria).includes(k)) { const o = catT.get(r.categoria) || { d: 0, rc: 0 }; if (r.tipo === 'Despesa') o.d -= r.montante; else o.rc += r.montante; catT.set(r.categoria, o); }
     }
-    for (const sm of M.somas || []) if (semAc(sm.nome).includes(k)) { const x = valorSoma(sm.tags, rowsPeriodoT()); res.push({ tipo: 'Soma', nome: sm.nome, v: (x.modo === 'rec' ? '+' : '') + eur(x.v), ir: () => abrirSomaMeses(sm) }); }
+    for (const sm of M.somas || []) if (semAc(sm.nome).includes(k)) { const x = valorSoma(sm.tags, rowsPeriodoT()); res.push({ tipo: 'Soma', nome: sm.nome, v: (x.modo === 'rec' || (x.modo === 'mov' && x.v > 0) ? '+' : '') + eur(x.v), ir: () => abrirSomaMeses(sm) }); }
     for (const c of contas()) if (semAc(c.conta).includes(k)) res.push({ tipo: 'Conta', nome: c.conta, v: 'saldo ' + eur(c.saldo), ir: () => verConta(c.conta) });
     const vt = o => o.d >= o.rc ? eur(o.d) : '+' + eur(o.rc);
     [...tagT].sort((a, b) => (b[1].d + b[1].rc) - (a[1].d + a[1].rc)).slice(0, 6).forEach(([t, o]) => res.push({ tipo: 'Hashtag', nome: '#' + t, v: vt(o), ir: () => { set({ multi: [t], tag: '', lista: '', categoria: '' }); irPara('movimentos'); } }));
