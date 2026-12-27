@@ -1301,7 +1301,7 @@
   // ---------- Temas ----------
   // Tema único: Areia e mar. Topo liso da mesma cor da barra das horas, como no nuvifit
   const TEMAS = [
-    { id: 'areia-mar', nome: 'Areia e mar', nuvi: 1, page: '#e3d0aa', panel: '#ffffff', fg: '#2e2a22', muted: '#5a5244', ac: '#0e7c86', acTxt: '#fff', ink: '#0a5a61', hneg: '#ffe2d6', bc: 'rgba(14,124,134,.35)', g: 'linear-gradient(135deg,#1ba3ae,#0b6870)', hero: '#ffffff', soft: '#eddfc3', d: ['#e3d0aa', '#0b6870', '#0e7c86'] }
+    { id: 'areia-mar', nome: 'Areia e mar', nuvi: 1, page: '#e3d0aa', panel: '#ffffff', fg: '#2e2a22', muted: '#5a5244', ac: '#0e7c86', acTxt: '#fff', ink: '#0a5a61', hneg: '#ffe2d6', bc: 'rgba(14,124,134,.35)', g: 'linear-gradient(135deg,#0c717a,#084f56)', hero: '#ffffff', soft: '#eddfc3', d: ['#e3d0aa', '#0b6870', '#0e7c86'] }
   ];
   TEMAS.forEach(t => { if (!t.d) t.d = [t.panel, t.ac, t.bg[1]]; });
   // a barra das horas do iPhone fica exatamente da cor do topo da página (como no nuvifit)
@@ -1456,18 +1456,6 @@
   // O Safari no iPhone às vezes engole o "click" (ao tocar durante o deslizar da página ou junto à barra de baixo).
   // Por isso o menu reage logo ao levantar o dedo, e o click fica como reserva.
   let toqueTab = null;
-  // esconde o + ao descer e mostra ao subir (ou perto do fim da página)
-  (() => {
-    const pg = document.querySelector('main.ios'); if (!pg) return; let ult = 0, pedido = false;
-    pg.addEventListener('scroll', () => {
-      if (pedido) return; pedido = true;
-      requestAnimationFrame(() => {
-        pedido = false; const y = pg.scrollTop, fim = y + pg.clientHeight >= pg.scrollHeight - 40;
-        if (Math.abs(y - ult) > 6) { document.body.classList.toggle('fab-fora', y > ult && y > 80 && !fim); ult = y; }
-        if (fim) document.body.classList.remove('fab-fora');
-      });
-    }, { passive: true });
-  })();
   document.querySelectorAll('#tabbar [data-ir]').forEach(b => {
     b.addEventListener('pointerdown', e => { toqueTab = { b, x: e.clientX, y: e.clientY }; });
     b.addEventListener('pointerup', e => {
@@ -1634,7 +1622,30 @@
     const b = document.body;
     b.classList.toggle('bloqueado', aberta);
   }
-  new MutationObserver(bloquearFundo).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  // Janelas abertas: o foco entra na de cima, o que está por trás fica inativo e, ao fechar, o foco volta ao botão que a abriu
+  const JAN = []; let focoFora = null;
+  document.addEventListener('focusin', e => { if (!JAN.length || JAN[JAN.length - 1].w.contains(e.target)) focoFora = e.target; });
+  function gerirFoco() {
+    const todas = [...document.querySelectorAll('.sheet-wrap, .tv')], abertas = todas.filter(w => !w.hidden);
+    const novas = abertas.filter(w => !JAN.some(j => j.w === w)), fechadas = JAN.filter(j => j.w.hidden);
+    if (!novas.length && !fechadas.length) return;
+    fechadas.forEach(j => JAN.splice(JAN.indexOf(j), 1));
+    const a = document.activeElement;
+    for (const w of novas) JAN.push({ w, de: fechadas.length && !JAN.length ? fechadas[0].de : a && a !== document.body && !w.contains(a) ? a : focoFora && !w.contains(focoFora) ? focoFora : null });
+    const topo = JAN.length ? JAN[JAN.length - 1].w : null;
+    for (const n of document.body.children) {
+      if (/^(SCRIPT|STYLE|DATALIST)$/.test(n.tagName) || n.id === 'toast') continue;
+      n.inert = !!topo && n !== topo && !(n.id === 'calc' && topo.id === 'sh-form');
+    }
+    if (novas.length) {
+      if (!topo.contains(document.activeElement)) { const s = topo.querySelector('.sheet') || topo; s.tabIndex = -1; s.focus({ preventScroll: true }); }
+    } else {
+      const de = fechadas[0].de, vivo = de && de.isConnected && !de.closest('[inert]') && de.getClientRects().length;
+      const alvo = vivo ? de : topo ? topo.querySelector('.sheet') || topo : document.querySelector('main.ios');
+      if (alvo) { if (!vivo) alvo.tabIndex = -1; alvo.focus({ preventScroll: true }); }
+    }
+  }
+  new MutationObserver(() => { bloquearFundo(); gerirFoco(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   const abrir = id => { $(id).hidden = false; };
   const fechar = id => { $(id).hidden = true; if (id === 'sh-form') fecharCalc(); };
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => fechar(b.closest('.sheet-wrap').id)));
@@ -1658,15 +1669,21 @@
 
   // Deslizar as linhas da lista para mostrar Repetir e Editar
   let linhaAberta = null;
-  function fecharLinhas() { if (linhaAberta) linhaAberta.classList.remove('open'); linhaAberta = null; }
+  function fecharLinhas() { if (linhaAberta) { linhaAberta.classList.remove('open'); linhaAberta.firstChild.setAttribute('aria-expanded', 'false'); } linhaAberta = null; }
+  function abrirLinha(li) { if (linhaAberta !== li) fecharLinhas(); li.classList.add('open'); li.firstChild.setAttribute('aria-expanded', 'true'); linhaAberta = li; }
+  const alternaLinha = li => { if (li.classList.contains('open')) fecharLinhas(); else abrirLinha(li); };
   function ligarDeslizar(li, row) {
-    let x0 = null;
-    row.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    let x0 = null, ultDedo = 0;
+    // teclado e leitor de ecrã: Enter ou espaço mostra Repetir e Editar
+    row.tabIndex = 0; row.setAttribute('role', 'button'); row.setAttribute('aria-expanded', 'false');
+    row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternaLinha(li); } });
+    row.addEventListener('click', () => { if (Date.now() - ultDedo > 700) alternaLinha(li); });
+    row.addEventListener('pointerdown', e => { x0 = e.clientX; ultDedo = Date.now(); });
     row.addEventListener('pointerup', e => {
-      if (x0 == null) return; const dx = e.clientX - x0; x0 = null;
-      if (dx < -30) { if (linhaAberta && linhaAberta !== li) fecharLinhas(); li.classList.add('open'); linhaAberta = li; }
+      ultDedo = Date.now(); if (x0 == null) return; const dx = e.clientX - x0; x0 = null;
+      if (dx < -30) abrirLinha(li);
       else if (dx > 30) fecharLinhas();
-      else if (Math.abs(dx) < 6) { const ia = li.classList.contains('open'); fecharLinhas(); if (!ia) { li.classList.add('open'); linhaAberta = li; } }
+      else if (Math.abs(dx) < 6) alternaLinha(li);
     });
   }
 
