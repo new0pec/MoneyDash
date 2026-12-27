@@ -410,13 +410,9 @@
     const has = S.rows.length > 0 || (modoLocal() && temDados());
     $('app').hidden = !has; $('onboard').hidden = has;
     $('onboard-dbx').hidden = modoLocal(); $('onboard-local').hidden = !modoLocal();
-    $('lede').hidden = !has; $('ano').hidden = !has; $('fab').hidden = !has; document.body.classList.toggle('sem-dados', !has);
+    $('lede').hidden = !has; $('fab').hidden = !has; document.body.classList.toggle('sem-dados', !has);
     if (!has) return;
     const ms = meses(), r = resumo(ms);
-
-    const anos = [...new Set(S.rows.map(x => x.mes.slice(0, 4)))].sort().reverse(), selA = $('ano');
-    selA.replaceChildren(new Option('Todos os anos', ''), ...anos.map(a => new Option(a, a)));
-    selA.value = S.ano;
 
     // Frase de resumo
     $('lede').hidden = !r;
@@ -427,23 +423,12 @@
       $('lede').replaceChildren(...parts);
     }
 
-    // Meses
-    const mk = (lab, val) => { const b = el('button', 'chip' + (S.mes === val ? ' on' : ''), lab); b.type = 'button'; b.setAttribute('aria-pressed', S.mes === val); b.onclick = () => set({ mes: val }); return b; };
-    const chips = $('chips');
-    const anosSel = S.ano ? [S.ano] : [...new Set(S.rows.map(x => x.mes.slice(0, 4)))].sort();
-    const comDados = new Set(ms.map(x => x.mes)), multi = anosSel.length > 1, todos = [];
-    for (const y of anosSel) for (let i = 1; i <= 12; i++) todos.push(y + '-' + String(i).padStart(2, '0'));
-    chips.replaceChildren(mk(S.ano ? 'Ano todo' : 'Tudo', ''), ...todos.map(mes => {
-      const b = mk(mesCurto(mes) + (multi ? ' ' + mes.slice(2, 4) : ''), mes);
-      if (!comDados.has(mes) && S.mes !== mes) { b.disabled = true; b.classList.add('vazio'); b.title = 'Ainda sem dados'; }
-      return b;
-    }));
-    const on = chips.querySelector('.on'); if (on && chips.scrollWidth > chips.clientWidth) chips.scrollLeft = on.offsetLeft - chips.clientWidth / 2 + on.offsetWidth / 2;
+    drawPeriodo();
 
     // Contas (select)
     const cs = contas(), sel = $('conta');
     sel.replaceChildren(new Option('Todas as contas', ''), ...cs.map(x => new Option(x.conta, x.conta)));
-    sel.value = S.conta;
+    sel.value = S.conta; $('conta-txt').textContent = S.conta || 'Contas'; $('per-conta').classList.toggle('on', !!S.conta);
 
     // Cada cartão desenha-se à parte: um erro num deles não deixa a app em branco
     const passos = [drawBars, drawGroups, drawSoma, drawCats, () => drawTiles(cs), drawList, drawRapido, drawFixos,
@@ -454,6 +439,40 @@
     if (typeof tvDesenha === 'function' && TV.aberta) tvDesenha();
     else if (!tvJaAbriu && S.rows.length && typeof abrirTotal === 'function') setTimeout(() => { if (!tvJaAbriu) abrirTotal(); }, 0);
   }
+
+  // ---------- Período: setas e folha com os meses ----------
+  const mesesComDados = () => [...new Set(S.rows.filter(r => !S.conta || r.conta === S.conta).map(r => r.mes))].sort();
+  const nomeMes = m => mesCurto(m) + ' ' + m.slice(0, 4);
+  // com um mês escolhido as setas andam por meses, com um ano andam por anos; em «Tudo» a esquerda vai ao mês mais recente
+  function vizinhoPeriodo(d) {
+    const ms = mesesComDados();
+    if (!S.mes && !S.ano) return d < 0 && ms.length ? { mes: ms[ms.length - 1], ano: '' } : null;
+    const lista = S.mes ? ms : [...new Set(ms.map(m => m.slice(0, 4)))], x = S.mes || S.ano;
+    const v = d < 0 ? lista.filter(k => k < x).pop() : lista.find(k => k > x);
+    return v ? (S.mes ? { mes: v, ano: '' } : { mes: '', ano: v }) : null;
+  }
+  function drawPeriodo() {
+    $('per-txt').textContent = S.mes ? nomeMes(S.mes) : S.ano ? 'Ano ' + S.ano : 'Tudo';
+    $('per').setAttribute('aria-label', 'Período: ' + (S.mes ? mesLongo(S.mes) : S.ano ? 'ano ' + S.ano : 'tudo') + '. Escolher outro');
+    for (const [id, d, nome] of [['per-ant', -1, 'anterior'], ['per-seg', 1, 'seguinte']]) {
+      const v = vizinhoPeriodo(d), b = $(id); b.disabled = !v;
+      b.setAttribute('aria-label', v ? (v.mes ? 'Ver ' + mesLongo(v.mes) : 'Ver o ano ' + v.ano) : 'Sem período ' + nome);
+    }
+  }
+  let PE_ANO = '';
+  function peDesenha() {
+    const ms = new Set(mesesComDados()), anos = [...new Set([...ms].map(m => m.slice(0, 4)))].sort(), i = anos.indexOf(PE_ANO);
+    $('pe-ano').textContent = PE_ANO; $('pe-ant').disabled = i <= 0; $('pe-seg').disabled = i < 0 || i >= anos.length - 1;
+    const marca = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+    marca($('pe-tudo'), !S.mes && !S.ano); marca($('pe-todo'), !S.mes && S.ano === PE_ANO); $('pe-todo').textContent = 'Ano todo de ' + PE_ANO;
+    $('pe-g').replaceChildren(...MES.map((nome, n) => {
+      const k = PE_ANO + '-' + String(n + 1).padStart(2, '0'), b = el('button', 'pe-m', nome[0].toUpperCase() + nome.slice(1)); b.type = 'button';
+      marca(b, S.mes === k); b.disabled = !ms.has(k); if (b.disabled) b.title = 'Sem movimentos';
+      b.onclick = () => escolhePeriodo({ mes: k, ano: '' }); return b;
+    }));
+  }
+  function escolhePeriodo(p) { fechar('sh-per'); set(p); }
+  function mudaPeriodo(d) { const v = vizinhoPeriodo(d); if (v) set(v); }
 
   // Receitas e despesas dia a dia (acumuladas) no mês escolhido ou no mais recente
   let MES_LINHAS = '';
@@ -1607,7 +1626,11 @@
   };
   $('refresh').onclick = () => refresh(false);
   $('conta').onchange = e => set({ conta: e.target.value });
-  $('ano').onchange = e => set({ ano: e.target.value, mes: '' });
+  $('per-ant').onclick = () => mudaPeriodo(-1); $('per-seg').onclick = () => mudaPeriodo(1);
+  $('per').onclick = () => { const ms = mesesComDados(); PE_ANO = (S.mes || S.ano || ms[ms.length - 1] || hoje()).slice(0, 4); peDesenha(); abrir('sh-per'); };
+  const peMuda = d => { const anos = [...new Set(mesesComDados().map(m => m.slice(0, 4)))], v = anos[anos.indexOf(PE_ANO) + d]; if (v) { PE_ANO = v; peDesenha(); } };
+  $('pe-ant').onclick = () => peMuda(-1); $('pe-seg').onclick = () => peMuda(1);
+  $('pe-tudo').onclick = () => escolhePeriodo({ mes: '', ano: '' }); $('pe-todo').onclick = () => escolhePeriodo({ mes: '', ano: PE_ANO });
   $('search').addEventListener('input', e => { S.q = e.target.value; drawList(); });
   // volta a desenhar o gráfico sempre que o espaço dele muda (rodar o ecrã, mudar de separador, meia largura no Painel)
   let rt; const redesenhaBarras = () => { clearTimeout(rt); rt = setTimeout(() => { const b = $('barras'); if (S.rows.length && b.clientWidth && (b.dataset.pendente || +b.dataset.w !== b.clientWidth)) drawBars(); }, 120); };
@@ -1711,7 +1734,7 @@
   let fEdit = null;
   function fDesenha() {
     $('f-title').textContent = F.tipo;
-    $('f-tipo').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === F.tipo));
+    $('f-tipo').querySelectorAll('button').forEach(b => { const on = b.dataset.v === F.tipo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     const sinal = F.tipo === 'Receita' ? '+' : F.tipo === 'Despesa' ? '−' : '';
     const calcAberta = !$('calc').hidden;
     $('f-valor').textContent = calcAberta ? (C ? sinal + ' ' + bonito(C) : sinal || '0') : (F.valor && parseFloat(F.valor.replace(',', '.')) ? sinal + ' ' + L.format(',.2f')(parseFloat(F.valor.replace(',', '.'))) : (sinal || '0'));
@@ -1827,14 +1850,14 @@
     if (P.novo) {
       // categorias: abre a folha «Nova categoria» (nome, ícone e hashtags no mesmo sítio)
       const b = el('button', 'mf-row p-novo'); b.type = 'button';
-      const i = el('span', 'mf-ico', '+'); i.style.background = '#0A84FF';
+      const i = el('span', 'mf-ico', '+'); i.style.background = 'var(--ac)';
       b.append(i, el('span', 'mf-lab', 'Nova categoria'));
       if (q && !P.opcoes.some(o => o.label.toLowerCase() === ql)) b.append(el('span', 'mf-val', q));
       b.append(el('span', 'mf-chev', '›')); b.onclick = () => P.novo(q);
       linhas.unshift(b);
     } else if (P.criar && q && !P.opcoes.some(o => o.label.toLowerCase() === ql)) {
       const b = el('button', 'mf-row'); b.type = 'button';
-      const i = el('span', 'mf-ico', '+'); i.style.background = '#0A84FF';
+      const i = el('span', 'mf-ico', '+'); i.style.background = 'var(--ac)';
       b.append(i, el('span', 'mf-lab', 'Criar «' + q + '»')); b.onclick = () => escolhe(q, true);
       linhas.unshift(b);
     }
@@ -1862,10 +1885,10 @@
   $('f-etq-btn').addEventListener('click', () => {
     const todas = todasTags();
     pick({ titulo: 'Hashtags', multi: true, criar: true, atual: String(F.etiquetas || '').split(',').map(x => x.trim()).filter(Boolean),
-      opcoes: todas.map(t => ({ v: t, label: t, ini: '#', cor: '#0A84FF' })), fim: arr => { F.etiquetas = arr.join(', '); } });
+      opcoes: todas.map(t => ({ v: t, label: t, ini: '#', cor: 'var(--ac)' })), fim: arr => { F.etiquetas = arr.join(', '); } });
   });
   $('f-rep-btn').addEventListener('click', () => pick({ titulo: 'Repetir', atual: F.repetir || 'nunca', semPesquisa: true,
-    opcoes: Object.entries(REP).map(([v, label]) => ({ v, label, ini: '↻', cor: '#BF5AF2' })), fim: v => { F.repetir = v; } }));
+    opcoes: Object.entries(REP).map(([v, label]) => ({ v, label, ini: '↻', cor: 'var(--ac)' })), fim: v => { F.repetir = v; } }));
 
   // Teclado calculadora (estilo MoneyStats), preso ao fundo do formulário
   const OPS = '+−×÷';
@@ -1943,7 +1966,7 @@
     }));
   }
   function abrirCalc() { $('calc').hidden = false; $('sh-form').classList.add('com-calc'); calcFaixa(); $('sh-form').querySelector('.sheet').style.paddingBottom = ($('calc').offsetHeight + 24) + 'px'; const sel = $('c-strip').querySelector('.on'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ inline: 'center', block: 'nearest' }); }
-  function fecharCalc() { $('calc').hidden = true; $('sh-form').classList.remove('com-calc'); $('sh-form').querySelector('.sheet').style.paddingBottom = ''; }
+  function fecharCalc() { const aberta = !$('calc').hidden; $('calc').hidden = true; if (aberta) fDesenha(); $('sh-form').classList.remove('com-calc'); $('sh-form').querySelector('.sheet').style.paddingBottom = ''; }
   $('f-valor-btn').addEventListener('click', e => { e.stopPropagation(); C = F.valor && F.valor !== '0' ? F.valor : ''; abrirCalc(); fDesenha(); });
   $('sh-form').querySelector('.sheet').addEventListener('click', e => { if (!$('calc').hidden && !e.target.closest('#calc, #f-valor-btn, #f-tipo, #f-ok')) fecharCalc(); });
 

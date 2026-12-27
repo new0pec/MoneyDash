@@ -164,14 +164,11 @@ main.ios .card.glass,main.ios .sec-wrap .glass,#tv-total,.tv-list,.tv-distbox{-w
 .mf-top b{font-size:16px;flex:1;text-align:center}
 .mf-x{width:38px;height:38px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--fg) 10%,transparent);cursor:pointer}
 .mf-save{border:0;border-radius:999px;padding:9px 16px;font-size:15px;font-weight:600;color:var(--ac-ink,var(--ac));background:color-mix(in srgb,var(--fg) 10%,transparent);cursor:pointer}
-.mf-tipos{display:flex;justify-content:center;gap:10px;margin:0 0 14px}
-.mf-tipos button{--tipo-bg:#3a3a3c;width:44px;height:32px;border-radius:9px;border:0;background:var(--tipo-bg);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
-@media (prefers-color-scheme:light){html:not([data-esc=dark]) .mf-tipos button{--tipo-bg:#d1d1d6;color:#1c1c1e}}
-html[data-esc=light] .mf-tipos button{--tipo-bg:#d1d1d6;color:#1c1c1e}
-.mf-tipos button svg{width:20px;height:20px}
-.mf-tipos button.on{--tipo-bg:var(--neg);color:#fff}
-.mf-tipos button.on[data-v=Receita]{--tipo-bg:var(--pos)}
-.mf-tipos button.on[data-v="Transferência"]{--tipo-bg:#0A84FF}
+.mf-tipos{display:flex;gap:2px;margin:0 0 14px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--page) 62%,var(--panel))}
+.mf-tipos button{flex:1 1 auto;min-width:0;border:0;border-radius:999px;background:transparent;color:var(--fg);font:inherit;font-size:14px;font-weight:600;padding:0 4px;cursor:pointer;transition:background .2s,color .2s}
+.mf-tipos button.on{background:var(--neg);color:#fff}
+.mf-tipos button.on[data-v=Receita]{background:var(--pos)}
+.mf-tipos button.on[data-v="Transferência"]{background:var(--ac)}
 .mf-card{display:block;width:100%;border:0;text-align:left;border-radius:18px;background:color-mix(in srgb,var(--fg) 7%,transparent);margin:0 0 12px;padding:0 12px;overflow:hidden}
 .mf-amt{display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer}
 .mf-amt-ico{width:46px;height:46px;border-radius:12px;border:2px dashed var(--muted);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;flex:0 0 auto}
@@ -590,8 +587,6 @@ body.sem-dados .tabbar{display:none}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-bottom:14px}
 .kpis .kpi{margin:0}
 .kpis>:last-child:nth-child(odd){grid-column:1/-1}
-.controls .chips{flex:1 1 100%;min-width:0}
-.controls .pill{flex:1 1 0;min-width:0}
 @media (min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .kpi small{font-size:12px;color:var(--muted)}
@@ -646,7 +641,7 @@ button.dl-l:focus-visible{outline-offset:0}
 .tabbar svg{filter:drop-shadow(0 1.5px 1.5px rgba(60,40,20,.22));transition:transform .35s var(--spring)}
 .tabbar button[aria-selected="true"]{color:var(--ac-ink,var(--ac));background:color-mix(in srgb,var(--panel) 80%,transparent);box-shadow:inset 0 0 0 1px var(--ac),0 4px 12px -4px rgba(0,0,0,.12);border:0}
 .tabbar button[aria-selected="true"] svg{transform:translateY(-1px) scale(1.06)}
-@media (max-width:360px){.controls .pill{font-size:13px;padding:0 8px}.kpi b{font-size:clamp(16px,5.4vw,22px)}.mf-pill{font-size:13px;padding:6px 5px}#f-data{width:112px}#f-hora{width:62px}.head-actions .btn span{display:none}.head-actions .btn{padding:0 11px}.tabbar{left:10px;right:10px;padding:0 4px}.tabbar button{padding:6px 3px;font-size:10px}}
+@media (max-width:360px){.kpi b{font-size:clamp(16px,5.4vw,22px)}.mf-pill{font-size:13px;padding:6px 5px}#f-data{width:112px}#f-hora{width:62px}.head-actions .btn span{display:none}.head-actions .btn{padding:0 11px}.tabbar{left:10px;right:10px;padding:0 4px}.tabbar button{padding:6px 3px;font-size:10px}}
 .fab{bottom:calc(max(env(safe-area-inset-bottom),18px) + 80px)}
 .toast{bottom:calc(max(env(safe-area-inset-bottom),18px) + 150px)}
 .hsoma{position:static;background:color-mix(in srgb,var(--fg) 5%,transparent);margin-top:12px}
@@ -811,14 +806,42 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 /* os botões pequenos ficam com o mesmo aspeto, mas respondem ao toque em pelo menos 44 x 44 px */
 .link,.fx-x,.ml-b,.dp-nav,.chip,.lchip,.tg-del,.hs-b,.mf-tipos button,.dp-atalhos button,.gc-row button,.filter,.tv-link,.tv-seg button{position:relative}
 :is(.link,.fx-x,.ml-b,.dp-nav,.tile-edit,.chip,.lchip,.tg-del,.hs-b,.mf-tipos button,.dp-atalhos button,.gc-row button,.filter,.tv-link,.tv-seg button)::after{content:"";position:absolute;left:50%;top:50%;width:100%;min-width:44px;height:100%;min-height:44px;transform:translate(-50%,-50%)}
-.btn,.search,.fo-busca,.mf-save,.mf-pill,.controls .pill,#anos-card .pill{min-height:44px}
+.btn,.search,.fo-busca,.mf-save,.mf-pill,#anos-card .pill{min-height:44px}
 .icon-btn,.mf-x{width:44px;height:44px}
 .chip,.lchip{min-height:36px}
-.controls{padding:10px;gap:8px}
+.controls{padding:8px;gap:6px;flex-wrap:nowrap}
+/* período: setas de mês, botão que abre os meses todos, e a conta */
+.per-n,.per,.per-conta,.pe-b,.pe-m{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);color:var(--fg);font:inherit;font-size:14px;font-weight:600;min-height:44px;border-radius:999px;cursor:pointer;margin:0}
+.per-n{flex:0 0 44px;width:44px;padding:0;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.per-n:active:not(:disabled),.per:active,.pe-b:active,.pe-m:active:not(:disabled){transform:scale(.96)}
+.per-n:disabled,.pe-m:disabled{opacity:.4;cursor:default}
+.per{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;background:var(--ac);color:var(--ac-txt);border-color:transparent;transition:transform .15s}
+.per span,#conta-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.per svg,.per-conta svg{width:14px;height:14px;flex:0 0 14px}
+.per-conta{position:relative;flex:0 1 auto;max-width:36%;min-width:0;display:flex;align-items:center;gap:5px;padding:0 12px}
+.per-conta.on{border-color:var(--ac);color:var(--ac-ink,var(--ac));background:color-mix(in srgb,var(--ac) 12%,var(--panel))}
+.per-conta select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;margin:0}
+.per-conta:focus-within:has(:focus-visible){outline:2px solid var(--ac-ink,var(--ac));outline-offset:2px}
+.per-conta:not(.on){flex-shrink:0;max-width:none!important}
+.pe-eq{width:44px}
+/* a tabela de anos desliza dentro do cartão em vez de alargar a página */
+:has(>.anos-t){overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (min-width:760px){.per{flex:0 1 240px}.per-conta{margin-left:auto;padding:0 16px}}
+.pe-b{display:block;width:100%;padding:0 14px}
+.pe-ano{display:flex;align-items:center;justify-content:space-between;margin:14px 0 10px}.pe-ano b{font-size:18px;font-variant-numeric:tabular-nums}
+.pe-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.pe-m{border-radius:14px;padding:0 4px}
+.pe-b.on,.pe-m.on{background:var(--ac);color:var(--ac-txt);border-color:transparent}
+/* formulários com as cores da app */
+.mf .mf-card{background:color-mix(in srgb,var(--page) 38%,var(--panel))}
+.mf-save{background:var(--ac);color:var(--ac-txt)}
+.mf-pill,.mf-cur,.mf-x{background:color-mix(in srgb,var(--page) 62%,var(--panel))}
+#sh-form .mf-row .mf-ico{background:color-mix(in srgb,var(--ac) 16%,var(--panel));color:var(--ac-ink,var(--ac))}
+#sh-form .mf-row .mf-ico svg{stroke:currentColor}
 .head-top{margin-bottom:6px}
 .lchips{padding:4px 0;gap:8px}
 .ml-b,.tile-edit{width:36px;height:36px}
-.mf-tipos button{height:36px}
+.mf-tipos button{height:44px}
 .ch-acoes{gap:16px}
 /* o + fica ao lado do menu, na mesma linha, e deixa de tapar os cartões */
 .tabbar{right:calc(84px + env(safe-area-inset-right))}
@@ -827,7 +850,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 .ios{padding-bottom:calc(max(env(safe-area-inset-bottom),18px) + 110px)}
 @media (max-width:360px){.tabbar{right:78px}.tabbar button{padding:6px 1px;min-width:38px}.fab{right:10px}}
 /* em ecrãs muito estreitos os nomes do menu não cabem ao lado do +: aí ele volta a ficar por cima */
-@media (max-width:345px){.tabbar{right:10px}.fab{bottom:calc(max(env(safe-area-inset-bottom),18px) + 80px)}.ios{padding-bottom:calc(max(env(safe-area-inset-bottom),18px) + 160px)}.donut-wrap{flex-direction:column}.donut-leg{width:100%;flex:none}}
+@media (max-width:345px){.tabbar{right:10px}.fab{bottom:calc(max(env(safe-area-inset-bottom),18px) + 80px)}.ios{padding-bottom:calc(max(env(safe-area-inset-bottom),18px) + 160px)}.donut-wrap{flex-direction:column}.donut-leg{width:100%;flex:none}.controls{padding:6px;gap:4px}.per{padding:0 6px;font-size:13px}.per-conta{padding:0 9px;font-size:13px;max-width:30%}.mf-tipos button{font-size:13px;padding:0 2px}#f-hora{width:80px}}
 </style>
 </head>
 <body>
@@ -882,9 +905,10 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
   <div id="app" hidden>
     <div class="controls" data-tab="inicio gastos movimentos">
-      <div class="chips glass" id="chips" role="group" aria-label="Período"></div>
-      <select class="pill" id="ano" aria-label="Ano"></select>
-      <select class="pill" id="conta" aria-label="Conta"></select>
+      <button type="button" class="per-n" id="per-ant"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="per" id="per" aria-haspopup="dialog"><span id="per-txt" aria-live="polite">Tudo</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="per-n" id="per-seg"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="per-conta" id="per-conta"><span id="conta-txt" aria-hidden="true">Contas</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="conta" aria-label="Conta"></select></span>
     </div>
 
     <div class="painel-top" data-tab="inicio" data-fixo><button type="button" class="link ed-toggle" data-painel="inicio">Personalizar painel</button></div>
@@ -1059,12 +1083,10 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <div class="sheet-wrap" id="sh-form" hidden>
   <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="f-title">
-    <div class="mf-top"><button type="button" class="mf-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><b id="f-title">Despesa</b><button type="button" class="mf-save" id="f-ok">Salvar</button></div>
+    <div class="mf-top"><button type="button" class="mf-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><b id="f-title">Despesa</b><button type="button" class="mf-save" id="f-ok">Guardar</button></div>
     <button type="button" class="mf-del f-del-top" id="f-del" hidden>Apagar este movimento</button>
     <div class="mf-tipos" id="f-tipo" role="group" aria-label="Tipo">
-      <button type="button" data-v="Receita" aria-label="Receita"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M12 8v8M8 12h8" stroke="var(--tipo-bg)" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-      <button type="button" data-v="Despesa" aria-label="Despesa" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M8 12h8" stroke="var(--tipo-bg)" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-      <button type="button" data-v="Transferência" aria-label="Transferência"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M9.5 7.5v9M9.5 7.5L7.5 9.5M9.5 7.5l2 2M14.5 16.5v-9M14.5 16.5l-2-2M14.5 16.5l2-2" stroke="var(--tipo-bg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></button>
+      <button type="button" data-v="Receita">Receita</button><button type="button" data-v="Despesa" class="on">Despesa</button><button type="button" data-v="Transferência">Transferência</button>
     </div>
 
     <button type="button" class="mf-card mf-amt" id="f-valor-btn">
@@ -1073,23 +1095,23 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <span class="mf-cur">EUR</span>
     </button>
 
-    <div class="mf-card"><button type="button" class="mf-row" id="f-conta-btn"><span class="mf-ico" style="background:#30B0C7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg></span><span class="mf-lab">Conta</span><span class="mf-val" id="f-conta">—</span><span class="mf-chev">›</span></button></div>
+    <div class="mf-card"><button type="button" class="mf-row" id="f-conta-btn"><span class="mf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg></span><span class="mf-lab">Conta</span><span class="mf-val" id="f-conta">—</span><span class="mf-chev">›</span></button></div>
 
     <div class="mf-card">
-      <div class="mf-row"><span class="mf-ico" style="background:#FF453A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></span><span class="mf-lab">Data</span><span class="mf-pills"><input type="hidden" id="f-data"><button type="button" class="mf-pill dp-pill" id="f-data-btn" aria-expanded="false" aria-controls="dp" aria-label="Data">Hoje</button><input type="time" id="f-hora" class="mf-pill" aria-label="Hora"></span></div>
+      <div class="mf-row"><span class="mf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></span><span class="mf-lab">Data</span><span class="mf-pills"><input type="hidden" id="f-data"><button type="button" class="mf-pill dp-pill" id="f-data-btn" aria-expanded="false" aria-controls="dp" aria-label="Data">Hoje</button><input type="time" id="f-hora" class="mf-pill" aria-label="Hora"></span></div>
       <div class="dp" id="dp"><div class="dp-in"><div class="dp-box"><div class="dp-cab"><button type="button" class="dp-nav" id="dp-ant" aria-label="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="dp-mes" aria-live="polite"></b><button type="button" class="dp-nav" id="dp-seg" aria-label="Mês seguinte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="dp-sem" aria-hidden="true"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div><div class="dp-dias" id="dp-dias"></div><div class="dp-atalhos"><button type="button" data-dp="-1">Ontem</button><button type="button" data-dp="0">Hoje</button><button type="button" data-dp="1">Amanhã</button></div></div></div></div>
-      <button type="button" class="mf-row" id="f-rep-btn"><span class="mf-ico" style="background:#BF5AF2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4"/></svg></span><span class="mf-lab">Repetir</span><span class="mf-val" id="f-rep">Nunca</span><span class="mf-chev">›</span></button>
+      <button type="button" class="mf-row" id="f-rep-btn"><span class="mf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4"/></svg></span><span class="mf-lab">Repetir</span><span class="mf-val" id="f-rep">Nunca</span><span class="mf-chev">›</span></button>
     </div>
 
     <div class="mf-card">
-      <button type="button" class="mf-row" id="f-cat-btn"><span class="mf-ico" style="background:#0A84FF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="mf-lab">Categoria</span><span class="mf-val" id="f-cat">Sem</span><span class="mf-chev">›</span></button>
-      <button type="button" class="mf-row" id="f-etq-btn"><span class="mf-ico" style="background:#0A84FF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01"/></svg></span><span class="mf-lab">Hashtags</span><span class="mf-val" id="f-etq">Sem</span><span class="mf-chev">›</span></button>
+      <button type="button" class="mf-row" id="f-cat-btn"><span class="mf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="mf-lab">Categoria</span><span class="mf-val" id="f-cat">Sem</span><span class="mf-chev">›</span></button>
+      <button type="button" class="mf-row" id="f-etq-btn"><span class="mf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01"/></svg></span><span class="mf-lab">Hashtags</span><span class="mf-val" id="f-etq">Sem</span><span class="mf-chev">›</span></button>
     </div>
 
     <div class="mf-card">
-      <label class="mf-row"><span class="mf-ico" style="background:#FF9F0A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><input class="mf-in" id="f-titulo" placeholder="Título" autocomplete="off"></label>
-      <label class="mf-row"><span class="mf-ico" style="background:#FF9F0A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span><input class="mf-in" id="f-receb" placeholder="Recebedor" autocomplete="off"></label>
-      <label class="mf-row"><span class="mf-ico" style="background:#FF9F0A"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M8 3h8l-1 6 3 3H6l3-3z"/></svg></span><input class="mf-in" id="f-uso" placeholder="Uso" autocomplete="off"></label>
+      <label class="mf-row"><span class="mf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span><input class="mf-in" id="f-titulo" placeholder="Título" autocomplete="off"></label>
+      <label class="mf-row"><span class="mf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span><input class="mf-in" id="f-receb" placeholder="Recebedor" autocomplete="off"></label>
+      <label class="mf-row"><span class="mf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M8 3h8l-1 6 3 3H6l3-3z"/></svg></span><input class="mf-in" id="f-uso" placeholder="Uso" autocomplete="off"></label>
     </div>
 
     <p class="msg" id="f-msg" role="alert"></p>
@@ -1099,6 +1121,16 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 <div class="calc" id="calc" hidden>
   <div class="c-strip" id="c-strip" role="group" aria-label="Categoria"></div>
   <div class="c-grid" id="c-grid"></div>
+</div>
+
+<div class="sheet-wrap" id="sh-per" hidden>
+  <div class="sheet glass mf" role="dialog" aria-modal="true" aria-labelledby="pe-title">
+    <div class="mf-top"><button type="button" class="mf-x" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="pe-title">Período</b><span class="pe-eq" aria-hidden="true"></span></div>
+    <button type="button" class="pe-b" id="pe-tudo">Tudo, desde o início</button>
+    <div class="pe-ano"><button type="button" class="per-n" id="pe-ant" aria-label="Ano anterior"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="pe-ano" aria-live="polite"></b><button type="button" class="per-n" id="pe-seg" aria-label="Ano seguinte"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="pe-g" id="pe-g" role="group" aria-label="Meses"></div>
+    <button type="button" class="pe-b" id="pe-todo"></button>
+  </div>
 </div>
 
 <div class="sheet-wrap" id="sh-acerto" hidden>
@@ -1373,6 +1405,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800410"></script>
+<script src="app.js?v=1796800411"></script>
 </body>
 </html>
