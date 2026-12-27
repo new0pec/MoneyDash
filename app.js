@@ -939,7 +939,7 @@
   // Tocar numa conta: a lista de movimentos mostra só essa conta
   function verConta(conta) {
     set({ conta, categoria: '', grupo: '' });
-    if (conta) { fecharLinhas(); const lst = $('lista'); if (lst) lst.scrollTop = 0; irPara('movimentos'); }
+    if (conta) { fecharLinhas(); irPara('movimentos'); }
   }
   // 2. Adicionar rápido: comerciantes mais usados; o valor é sempre escrito por si
   function drawRapido() {
@@ -1193,7 +1193,7 @@
     const rowsM = S.rows.filter(r => r.mes === mA && r.tipo === 'Despesa' && (!S.conta || r.conta === S.conta));
     const gM = -d3.sum(rowsM, r => r.montante), ant = S.rows.filter(r => r.mes === prevMes(mA) && r.tipo === 'Despesa' && (!S.conta || r.conta === S.conta) && +r.data.slice(8) <= +hj.slice(8));
     const gA = -d3.sum(ant, r => r.montante), dif = gA ? Math.round((gM - gA) / gA * 100) : null;
-    kp.push({ l: 'Gasto em ' + MES[+mA.slice(5, 7) - 1], v: eur(gM), s: dif == null ? 'este mês' : (dif <= 0 ? '▼ ' : '▲ ') + Math.abs(dif) + '% face ao mesmo dia do mês passado', cls: dif == null ? '' : dif <= 0 ? 'bom' : 'mau', ir: () => { set({ mes: mA, ano: mA.slice(0, 4) }); irPara('gastos'); } });
+    kp.push({ l: 'Gasto em ' + MES[+mA.slice(5, 7) - 1], v: eur(gM), neutro: 1, s: dif == null ? 'este mês' : !dif ? '= igual ao mesmo dia do mês passado' : (dif < 0 ? '▼ ' : '▲ ') + Math.abs(dif) + '% face ao mesmo dia do mês passado', cls: !dif ? '' : dif < 0 ? 'bom' : 'mau', ir: () => { set({ mes: mA, ano: mA.slice(0, 4) }); irPara('gastos'); } });
     const comLim = (M.somas || []).filter(sm => sm.limite > 0);
     if (comLim.length) {
       const pm = S.rows.filter(r => r.mes === mA && (!S.conta || r.conta === S.conta));
@@ -1201,7 +1201,7 @@
       const passou = comLim.filter(sm => valorSoma(sm.tags, pm).saiu > sm.limite).length;
       kp.push({ l: 'Orçamentos do mês', v: Math.round(usado / lim * 100) + '%', s: passou ? passou + ' passaram o limite' : 'todos dentro do limite', cls: passou ? 'mau' : 'bom', ir: () => irPara('gastos') });
     } else kp.push({ l: 'Orçamentos', v: '—', s: 'põe limites nas Somas guardadas', ir: () => irPara('gastos') });
-    $('kpis').replaceChildren(...kp.map(x => { const b = el('button', 'card kpi'); b.type = 'button'; const v = el('b', x.cls || '', x.v); const sub = el('span', x.cls || '', x.s); b.append(el('small', '', x.l), v, sub); if (x.ir) b.onclick = x.ir; return b; }));
+    $('kpis').replaceChildren(...kp.map(x => { const b = el('button', 'card kpi'); b.type = 'button'; const v = el('b', x.neutro ? '' : x.cls || '', x.v); const sub = el('span', x.cls || '', x.s); b.append(el('small', '', x.l), v, sub); if (x.ir) b.onclick = x.ir; return b; }));
   }
 
   // ---------- Painel: para onde vai o dinheiro ----------
@@ -1221,10 +1221,10 @@
     g.append('text').attr('text-anchor', 'middle').attr('dy', '1.3em').attr('fill', 'currentColor').style('font-size', '9px').style('opacity', '.6').text('€ gastos');
     svg.setAttribute('aria-label', 'Despesas por hashtag: ' + it.map(x => x[0] + ' ' + Math.round(x[1] / tot * 100) + '%').join(', '));
     $('donut-leg').replaceChildren(...it.map(([t, v], i) => {
-      const li = el('li'), dot = el('i'); dot.style.background = DONUT_CORES[i % DONUT_CORES.length];
-      li.append(dot, el('span', '', t === 'Outras' || t === 'Sem hashtag' ? t : '#' + t), el('b', '', Math.round(v / tot * 100) + '%'));
-      if (t !== 'Outras' && t !== 'Sem hashtag') li.onclick = () => { set({ multi: [t], tag: '', lista: '', categoria: '' }); irPara('movimentos'); };
-      return li;
+      const abre = t !== 'Outras' && t !== 'Sem hashtag', li = el('li'), l = el(abre ? 'button' : 'div', 'dl-l'), dot = el('i'); dot.style.background = DONUT_CORES[i % DONUT_CORES.length];
+      l.append(dot, el('span', '', t === 'Outras' || t === 'Sem hashtag' ? t : '#' + t), el('b', '', Math.round(v / tot * 100) + '%'));
+      if (abre) { l.type = 'button'; l.setAttribute('aria-label', '#' + t + ', ' + Math.round(v / tot * 100) + '% dos gastos. Ver os movimentos'); l.onclick = () => { set({ multi: [t], tag: '', lista: '', categoria: '' }); irPara('movimentos'); }; }
+      li.append(l); return li;
     }));
   }
 
@@ -1472,6 +1472,8 @@
   $('pg-q').addEventListener('focus', e => { if (e.target.value) pesquisaGlobal(e.target.value); });
   aplicaTab();
 
+  // a lista mostra os movimentos aos poucos; ao mudar um filtro volta ao princípio
+  const LISTA_PASSO = 150; let listaN = LISTA_PASSO, listaFiltro = null;
   function drawList() {
     const fc = $('filtroCat'), chips = [];
     if (S.conta) { const b = el('button', 'filter', S.conta + '  ×'); b.type = 'button'; b.setAttribute('aria-label', 'Mostrar movimentos de todas as contas'); b.onclick = () => set({ conta: '' }); chips.push(b); }
@@ -1481,10 +1483,17 @@
     let rows = S.rows.filter(r => (!S.mes || r.mes === S.mes) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (!S.conta || r.conta === S.conta) && (!S.grupo || r.grupo === S.grupo) && (!S.categoria || r.categoria === S.categoria) && passaFiltro(r)
       && (!q || (r.categoria + ' ' + r.tags.map(t => '#' + t).join(' ') + ' ' + r.conta + ' ' + r.grupo).toLowerCase().includes(q)));
     rows = rows.slice().sort(maisRecente);
+    const filtro = JSON.stringify([S.mes, S.ano, S.conta, S.grupo, S.categoria, S.tag, S.lista, S.multi, q]), mudou = listaFiltro !== null && filtro !== listaFiltro;
+    listaFiltro = filtro; if (mudou) listaN = LISTA_PASSO;
+    // quem mudou o filtro a meio da lista vê logo o início dos resultados novos
+    if (mudou && TAB === 'movimentos') requestAnimationFrame(() => {
+      const pg = document.querySelector('main.ios'), cartao = $('movimentos').getBoundingClientRect(), barra = document.querySelector('.controls').getBoundingClientRect();
+      if (cartao.height && cartao.top < barra.bottom) pg.scrollTop += cartao.top - barra.bottom - 12;
+    });
     if (!rows.length) { $('lista').replaceChildren(el('li', 'empty', 'Nenhum movimento encontrado.')); return; }
-    const N = 150, out = []; let last = '';
+    let last = '';
     const fmtD = s => { const [y, m, dd] = s.split('-'); return (+dd) + ' de ' + MES[+m - 1] + ' ' + y; };
-    for (const r of rows.slice(0, N)) {
+    const linhas = (de, ate) => { const out = []; for (const r of rows.slice(de, ate)) {
       if (r.data !== last) { out.push(el('li', 'txhead', fmtD(r.data))); last = r.data; }
       const li = el('li', 'tx-wrap'), row = el('div', 'tx'), mid = el('div'); mid.style.minWidth = '0';
       mid.append(el('div', 'tx-t', r.categoria), el('div', 'tx-s', [r.manual ? (r.serie ? 'Manual · repete' : 'Manual') : '', (r.tags || []).map(t => '#' + t).join(' '), r.conta].filter(Boolean).join(' · ')));
@@ -1497,9 +1506,18 @@
       if (r.manual) { const bD = el('button', 'a-del', 'Apagar'); bD.type = 'button'; bD.onclick = () => apagarMov(r.id); act.append(bD); li.classList.add('tres'); }
       li.append(row, act); ligarDeslizar(li, row);
       out.push(li);
-    }
-    if (rows.length > N) out.push(el('li', 'tx-more', 'A mostrar ' + N + ' de ' + rows.length + ' movimentos. Usa os filtros ou a pesquisa para afinar.'));
-    $('lista').replaceChildren(...out);
+    } return out; };
+    const mais = () => {
+      if (rows.length <= listaN) return [];
+      const li = el('li', 'tx-more'), n = Math.min(LISTA_PASSO, rows.length - listaN), b = el('button', 'btn sec', 'Mostrar mais ' + n); b.type = 'button';
+      b.onclick = () => {
+        const de = listaN; listaN += LISTA_PASSO; const novas = linhas(de, listaN);
+        li.replaceWith(...novas, ...mais());
+        const p = novas.find(x => x.classList.contains('tx-wrap')); if (p) p.firstChild.focus({ preventScroll: true });
+      };
+      li.append(el('span', '', 'A mostrar ' + listaN + ' de ' + rows.length + ' movimentos'), b); return [li];
+    };
+    $('lista').replaceChildren(...linhas(0, listaN), ...mais());
   }
 
   // ---------- Carregar dados ----------
