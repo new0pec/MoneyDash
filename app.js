@@ -513,7 +513,7 @@
     gy.selectAll('line').data(ticks).join('line').attr('x1', ml).attr('x2', W).attr('y1', d => y(d)).attr('y2', d => y(d)).attr('stroke-dasharray', d => d ? '2 4' : null);
     const x = d3.scaleLinear().domain([0, dim]).range([ml + 4, W - 6]);
     const marcas = [1, 5, 10, 15, 20, 25, dim].filter((v, i, a) => a.indexOf(v) === i && (v === dim || dim - v > 2));
-    svg.append('g').selectAll('text').data(marcas).join('text').attr('x', d => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').style('font-size', '11px').style('fill', 'var(--muted)').text(d => d);
+    svg.append('g').selectAll('text').data(marcas).join('text').attr('x', d => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').style('font-size', '12px').style('fill', 'var(--muted)').text(d => d);
     const linha = key => d3.line().x(d => x(d.d)).y(d => y(d[key])).curve(d3.curveMonotoneX);
     const area = key => d3.area().x(d => x(d.d)).y0(H - mb).y1(d => y(d[key])).curve(d3.curveMonotoneX);
     const defs = svg.append('defs');
@@ -1237,7 +1237,7 @@
     const g = d3.select(svg).append('g').attr('transform', 'translate(60,60)');
     g.selectAll('path').data(pie(it)).join('path').attr('d', arc).attr('fill', (d, i) => DONUT_CORES[i % DONUT_CORES.length]);
     g.append('text').attr('text-anchor', 'middle').attr('dy', '-0.1em').attr('fill', 'currentColor').style('font-size', '15px').style('font-weight', '800').text(PRIV ? '•••' : eur0R(tot).replace(/\s?€/, ''));
-    g.append('text').attr('text-anchor', 'middle').attr('dy', '1.3em').attr('fill', 'currentColor').style('font-size', '9px').style('opacity', '.6').text('€ gastos');
+    g.append('text').attr('text-anchor', 'middle').attr('dy', '1.3em').attr('fill', 'currentColor').style('font-size', '11px').style('opacity', '.75').text('€ gastos');
     svg.setAttribute('aria-label', 'Despesas por hashtag: ' + it.map(x => x[0] + ' ' + Math.round(x[1] / tot * 100) + '%').join(', '));
     $('donut-leg').replaceChildren(...it.map(([t, v], i) => {
       const abre = t !== 'Outras' && t !== 'Sem hashtag', li = el('li'), l = el(abre ? 'button' : 'div', 'dl-l'), dot = el('i'); dot.style.background = DONUT_CORES[i % DONUT_CORES.length];

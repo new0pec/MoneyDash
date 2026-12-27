@@ -71,7 +71,7 @@ main.ios .card.glass,main.ios .sec-wrap .glass,#tv-total,.tv-list,.tv-distbox{-w
 .card-head h2,.sec-title{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
 .hint{margin:0;font-size:13px;color:var(--muted)}
 .chart{position:relative;min-height:240px}
-.chart svg text{fill:var(--muted);font-size:11px;font-family:inherit}
+.chart svg text{fill:var(--muted);font-size:12px;font-family:inherit}
 .chart .grid line{stroke:var(--line)}
 .chart .bar{cursor:pointer;transition:opacity .2s}
 .tip{position:absolute;pointer-events:none;border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.45;background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18);white-space:nowrap;z-index:3;font-variant-numeric:tabular-nums}
@@ -232,7 +232,7 @@ html[data-esc=light] .calc{background:#d1d3d9}
 html[data-esc=light] .c-cat{color:#1c1c1e}
 .c-tile{width:54px;height:54px;border-radius:13px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:19px;letter-spacing:-.02em;transition:transform .15s}
 .c-cat.on .c-tile{box-shadow:0 0 0 3px #0d0d0f,0 0 0 5px #0A84FF;transform:scale(.94)}
-.c-nome{font-size:10.5px;width:100%;max-width:100%;padding:0 2px;box-sizing:border-box;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.c-nome{font-size:12px;width:100%;max-width:100%;padding:0 2px;box-sizing:border-box;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c-grid{display:grid;grid-template-columns:3fr 1fr;gap:8px}
 .c-esq{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:62px;gap:8px}
 .c-esq .c-key{grid-column:span 2}
@@ -250,7 +250,7 @@ html[data-esc=light] .c-key{background:#fff;color:#1c1c1e}html[data-esc=light] .
 .tile{position:relative;padding:0;overflow:hidden}
 .tile-main{display:block;width:100%;border:0;background:transparent;text-align:left;padding:14px;cursor:pointer;color:inherit}
 .tile-edit{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--fg) 9%,transparent);color:var(--muted);cursor:pointer}
-.tile-nota{font-size:11.5px;color:var(--muted);margin-top:3px}
+.tile-nota{font-size:12px;color:var(--muted);margin-top:3px}
 .tile-nota.ok{color:var(--pos)}
 .total-card{margin:10px 0 12px;padding:16px 18px}
 .total-val{margin:4px 0 2px;font-size:34px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -362,7 +362,7 @@ span.mf-num{color:var(--muted);font-weight:500}
 .fo-item{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:inherit}
 .fo-q{position:relative;display:block;width:100%;height:0;padding-top:100%;border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--fg) 8%,transparent)}
 .fo-q img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.fo-nome{font-size:11px;line-height:1.2;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fo-nome{font-size:12px;line-height:1.2;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fo-item.on .fo-q{box-shadow:0 0 0 3px var(--ac)}
 .fo-item.on .fo-q::after{content:'✓';position:absolute;right:4px;bottom:4px;width:20px;height:20px;border-radius:50%;background:var(--ac);color:var(--ac-txt,#fff);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .fo-item.on .fo-nome{color:var(--fg);font-weight:600}
@@ -409,12 +409,12 @@ span.mf-num{color:var(--muted);font-weight:500}
 .cm-abre .mf-val{flex:0 1 auto;max-width:42%}
 .cm-x{flex:0 0 auto;width:32px;height:32px;border:0;border-radius:50%;background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--muted);font-size:19px;line-height:1;cursor:pointer;transition:background .15s ease,color .15s ease}
 .cm-x:hover,.cm-x:active{background:color-mix(in srgb,#ff453a 18%,transparent);color:#ff453a}
-.tile-lab{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.tile-lab{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
 .tile-saldo{font-size:12.5px;color:var(--muted);margin-top:2px}
 .tile-saldo b{font-weight:600}
 .lim-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:7px 0 4px}
 .lim-bar i{display:block;height:100%;border-radius:3px}
-.tile-lim{font-size:11.5px;color:var(--muted);line-height:1.3}
+.tile-lim{font-size:12px;color:var(--muted);line-height:1.3}
 .total-lim{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--ac-ink,var(--ac));line-height:1.35}
 .lchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}
 .lchips::-webkit-scrollbar{display:none}
@@ -480,7 +480,7 @@ span.mf-num{color:var(--muted);font-weight:500}
 .smc-nome{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .smc-n{font-size:12px;color:var(--muted);white-space:nowrap}
 .smc-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
-.smc-t th{font-size:11.5px;font-weight:600;color:var(--muted);text-align:right;padding:2px 0 4px}.smc-t th:first-child{width:42%}
+.smc-t th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;padding:2px 0 4px}.smc-t th:first-child{width:42%}
 .smc-t td{text-align:right;padding:7px 0;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .smc-t td:first-child{text-align:left}
 .smc-t tr[role=link]{cursor:pointer}.smc-t tr[role=link]:active td{background:color-mix(in srgb,var(--fg) 6%,transparent)}
@@ -489,7 +489,7 @@ span.mf-num{color:var(--muted);font-weight:500}
 .smc-tot td{font-weight:800;border-top:1.5px solid color-mix(in srgb,var(--fg) 25%,transparent)}
 .sm-entrou{color:var(--pos);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sm-st{border-radius:14px;padding:10px;background:color-mix(in srgb,var(--fg) 7%,transparent);display:flex;flex-direction:column;gap:3px;min-width:0}
-.sm-l{font-size:11.5px;color:var(--muted)}
+.sm-l{font-size:12px;color:var(--muted)}
 .sm-st b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sm-st b.pos,.sm-v.pos{color:var(--pos)}
 .sm-meses{display:flex;flex-direction:column;gap:2px}
@@ -510,9 +510,9 @@ span.mf-num{color:var(--muted);font-weight:500}
 .rq-ico{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;overflow:hidden}
 .rq-t{min-width:0;display:flex;flex-direction:column}
 .rq-t b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rq-t small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rq-t small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.cal-h{font-size:11.5px;text-align:center;color:var(--muted);font-weight:600}
+.cal-h{font-size:12px;text-align:center;color:var(--muted);font-weight:600}
 .cal-d{aspect-ratio:1;border:0;border-radius:10px;background:color-mix(in srgb,var(--fg) 6%,transparent);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:0}
 .cal-d.on{outline:2px solid var(--fg);outline-offset:1px}
 .cal-det{margin-top:10px}
@@ -559,7 +559,7 @@ span.mf-num{color:var(--muted);font-weight:500}
 .sc-saldo{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:2px 0;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel) 70%,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .2s,transform .2s}
 .sc-saldo:hover{background:var(--panel)}.sc-saldo:active{transform:scale(.98)}
 .sc-saldo-l{display:flex;flex-direction:column;min-width:0;font-size:12.5px;color:var(--muted)}
-.sc-saldo-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-saldo-l small{font-size:11.5px}
+.sc-saldo-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-saldo-l small{font-size:12px}
 .sc-saldo b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.sc-saldo b.neg{color:var(--neg)}
 .a-ordenar .scard .sc-saldo{pointer-events:none;opacity:.4}
 .fora{display:none!important}
@@ -637,11 +637,11 @@ button.dl-l:focus-visible{outline-offset:0}
 #resumo .label,#resumo .muted,.total-card .label,.total-card .hint,.total-card .total-lim,.total-card .tv-ver{color:color-mix(in srgb,var(--hero-ink,var(--fg)) 86%,transparent)}
 /* menu de baixo */
 .tabbar{left:14px;right:14px;bottom:max(env(safe-area-inset-bottom),18px);height:66px;padding:0 6px;align-items:center;border-radius:33px;border:1px solid var(--bc);box-shadow:0 0 0 .5px var(--bc),inset 0 1px 0 rgba(255,255,255,.6),0 3px 8px -3px rgba(60,45,25,.14),0 12px 24px -12px rgba(60,45,25,.28)}
-.tabbar button{height:56px;min-height:56px;border-radius:28px;border:0;font-size:10.5px;font-weight:600;color:var(--muted);transition:all .3s var(--ease)}
+.tabbar button{height:56px;min-height:56px;border-radius:28px;border:0;font-size:11px;font-weight:600;color:var(--muted);transition:all .3s var(--ease)}
 .tabbar svg{filter:drop-shadow(0 1.5px 1.5px rgba(60,40,20,.22));transition:transform .35s var(--spring)}
 .tabbar button[aria-selected="true"]{color:var(--ac-ink,var(--ac));background:color-mix(in srgb,var(--panel) 80%,transparent);box-shadow:inset 0 0 0 1px var(--ac),0 4px 12px -4px rgba(0,0,0,.12);border:0}
 .tabbar button[aria-selected="true"] svg{transform:translateY(-1px) scale(1.06)}
-@media (max-width:360px){.kpi b{font-size:clamp(16px,5.4vw,22px)}.mf-pill{font-size:13px;padding:6px 5px}#f-data{width:112px}#f-hora{width:62px}.head-actions .btn span{display:none}.head-actions .btn{padding:0 11px}.tabbar{left:10px;right:10px;padding:0 4px}.tabbar button{padding:6px 3px;font-size:10px}}
+@media (max-width:360px){.kpi b{font-size:clamp(16px,5.4vw,22px)}.mf-pill{font-size:13px;padding:6px 5px}#f-data{width:112px}#f-hora{width:62px}.head-actions .btn span{display:none}.head-actions .btn{padding:0 11px}.tabbar{left:10px;right:10px;padding:0 4px}.tabbar button{padding:6px 3px}}
 .fab{bottom:calc(max(env(safe-area-inset-bottom),18px) + 80px)}
 .toast{bottom:calc(max(env(safe-area-inset-bottom),18px) + 150px)}
 .hsoma{position:static;background:color-mix(in srgb,var(--fg) 5%,transparent);margin-top:12px}
@@ -661,6 +661,7 @@ button.dl-l:focus-visible{outline-offset:0}
 .aj{border:0;border-radius:0;background:transparent;padding:14px 16px;gap:14px}
 .aj+.aj{border-top:1px solid var(--line)}
 .aj-i{width:44px;height:44px;flex:0 0 44px;border-radius:50%;background:var(--th-soft,color-mix(in srgb,var(--ac) 14%,transparent));color:var(--ac-ink,var(--ac));font-size:18px}
+.aj-i svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .aj b{font-size:16.5px;font-weight:700}
 .aj small{font-size:13.5px;line-height:1.35}
 #ajustes{background:transparent;border:0;box-shadow:none;padding:0}
@@ -705,7 +706,7 @@ body.editando #app>.kpis.bloco-off{display:grid!important}
 .ed-bar button{width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--page);font:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:none}
 .ed-bar button:disabled{opacity:.3}
 .ed-bar .ed-drag{cursor:grab;font-size:16px;letter-spacing:-2px}
-.ed-nome{position:absolute;top:-12px;left:10px;z-index:6;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--ac);color:var(--ac-txt)}
+.ed-nome{position:absolute;top:-12px;left:10px;z-index:6;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--ac);color:var(--ac-txt)}
 [data-bloco].a-arrastar{opacity:.6;outline-style:solid!important}
 .ed-barra{position:fixed;left:12px;right:12px;top:max(env(safe-area-inset-top),10px);z-index:40;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:20px;border:1px solid var(--bc)}
 .ed-barra>span{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -767,12 +768,12 @@ body.sem-dados #topo{display:none}
 .tv-seg button{border:0;background:transparent;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;color:var(--t-label2);cursor:pointer}
 .tv-seg button.on{background:var(--t-glass-solid);color:var(--t-label);font-weight:700}
 .tv-linha-svg{width:100%;height:120px;display:block;touch-action:none;cursor:crosshair}
-.tv-eixo{display:flex;justify-content:space-between;font-size:11.5px;color:var(--t-label2)}
+.tv-eixo{display:flex;justify-content:space-between;font-size:12px;color:var(--t-label2)}
 .tv-leitura{display:flex;justify-content:space-between;font-size:14px;color:var(--t-label2)}
 .tv-leitura b{font-variant-numeric:tabular-nums}
 .tv-mini-w{display:flex;align-items:center;gap:6px;justify-content:flex-end}
 .tv-mini{width:64px;height:24px;display:block}
-.tv-mini-d{font-size:11.5px;font-weight:700;white-space:nowrap;min-width:12px;text-align:right}
+.tv-mini-d{font-size:12px;font-weight:700;white-space:nowrap;min-width:12px;text-align:right}
 .tv-mini-d.up{color:var(--t-greentext,var(--t-green))}.tv-mini-d.down{color:var(--t-redtext,var(--t-red))}.tv-mini-d.flat{color:var(--t-label2)}
 .tv-app{padding-bottom:calc(env(safe-area-inset-bottom) + 32px)!important}
 .tv-nav{gap:10px}
@@ -810,6 +811,7 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 .icon-btn,.mf-x{width:44px;height:44px}
 .chip,.lchip{min-height:36px}
 .controls{padding:8px;gap:6px;flex-wrap:nowrap}
+.c-cat{flex:0 0 72px!important;width:72px!important}.c-nome{padding:0}
 /* período: setas de mês, botão que abre os meses todos, e a conta */
 .per-n,.per,.per-conta,.pe-b,.pe-m{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);color:var(--fg);font:inherit;font-size:14px;font-weight:600;min-height:44px;border-radius:999px;cursor:pointer;margin:0}
 .per-n{flex:0 0 44px;width:44px;padding:0;display:flex;align-items:center;justify-content:center;transition:transform .15s}
@@ -1025,16 +1027,16 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
       <div class="card-head"><h2>Ajustes</h2></div>
       <h3 class="sh-sub">Geral</h3>
       <div class="aj-lista">
-        <button type="button" class="aj" id="aj-dados"><span class="aj-i">⛁</span><span><b>Os teus dados</b><small id="aj-dados-sub">Onde ficam, cópias e restaurar</small></span><span class="aj-s">›</span></button>
-        <label class="aj"><span class="aj-i">!</span><span><b>Avisos de orçamento</b><small id="avisos-sub">Avisa quando uma soma chega a 80% e a 100% do limite</small></span><input type="checkbox" class="aj-sw" id="avisos"></label>
-        <button type="button" class="aj so-dbx" id="abrir-backups"><span class="aj-i">⟲</span><span><b>Cópias de segurança</b><small>Uma cópia por dia no Dropbox. Repor uma anterior</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" id="aj-dropbox"><span class="aj-i">☁︎</span><span><b>Dropbox</b><small>Pasta, ligação e App key</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj so-dbx" data-clica="refresh"><span class="aj-i">↻</span><span><b>Atualizar dados</b><small>Ler já o ficheiro mais recente</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" data-clica="abrir-tags"><span class="aj-i">#</span><span><b>Regras de hashtags</b><small>Que # juntar a cada categoria</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" id="abrir-comerciantes"><span class="aj-i">◉</span><span><b>Categorias</b><small>Criar categorias e escolher a capa</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" id="abrir-capas"><span class="aj-i">▣</span><span><b>Imagens e capas</b><small>Fotos para as contas e para as categorias</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" data-clica="nova-lista"><span class="aj-i">★</span><span><b>Nova lista</b><small>Um filtro com nome para os movimentos</small></span><span class="aj-s">›</span></button>
-        <button type="button" class="aj" data-clica="nova-conta"><span class="aj-i">+</span><span><b>Nova conta</b><small>Acrescentar uma conta manual</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" id="aj-dados"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span><b>Os teus dados</b><small id="aj-dados-sub">Onde ficam, cópias e restaurar</small></span><span class="aj-s">›</span></button>
+        <label class="aj"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2.2 2.2 0 0 0 4 0"/></svg></span><span><b>Avisos de orçamento</b><small id="avisos-sub">Avisa quando uma soma chega a 80% e a 100% do limite</small></span><input type="checkbox" class="aj-sw" id="avisos"></label>
+        <button type="button" class="aj so-dbx" id="abrir-backups"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 4v4.5H8M12 7.5V12l3 2"/></svg></span><span><b>Cópias de segurança</b><small>Uma cópia por dia no Dropbox. Repor uma anterior</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" id="aj-dropbox"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.6a4.7 4.7 0 0 1-.5 9.4z"/></svg></span><span><b>Dropbox</b><small>Pasta, ligação e App key</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj so-dbx" data-clica="refresh"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span><span><b>Atualizar dados</b><small>Ler já o ficheiro mais recente</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" data-clica="abrir-tags"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16"/></svg></span><span><b>Regras de hashtags</b><small>Que # juntar a cada categoria</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" id="abrir-comerciantes"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span><b>Categorias</b><small>Criar categorias e escolher a capa</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" id="abrir-capas"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17.5l5-4.5 3.5 3 3-2.5 5 4"/></svg></span><span><b>Imagens e capas</b><small>Fotos para as contas e para as categorias</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" data-clica="nova-lista"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h9M4 18h7M18 14v6M15 17h6"/></svg></span><span><b>Nova lista</b><small>Um filtro com nome para os movimentos</small></span><span class="aj-s">›</span></button>
+        <button type="button" class="aj" data-clica="nova-conta"><span class="aj-i" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12V8a2.5 2.5 0 0 0-2.5-2.5h-13A2.5 2.5 0 0 0 3 8v8a2.5 2.5 0 0 0 2.5 2.5H13M3 10h18M18 15v6M15 18h6"/></svg></span><span><b>Nova conta</b><small>Acrescentar uma conta manual</small></span><span class="aj-s">›</span></button>
       </div>
     </section>
 
@@ -1405,6 +1407,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800411"></script>
+<script src="app.js?v=1796800412"></script>
 </body>
 </html>
