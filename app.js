@@ -906,6 +906,14 @@
     const total = d3.sum(cs, r => r.saldo), acertadas = cs.filter(r => r.acerto).length;
     $('total-contas').textContent = eur(total);
     $('total-contas').style.color = total < 0 ? 'var(--hero-neg,var(--neg))' : '';
+    // saldo com os movimentos dos meses que ainda não chegaram (ex.: 2027), ao lado do saldo de agora
+    const futC = d3.rollup(S.fut, v => d3.sum(v, r => r.montante), r => r.conta), ativas = new Set(cs.map(r => r.conta));
+    const ateMes = S.fut.filter(r => ativas.has(r.conta)).map(r => r.mes).sort().pop();
+    $('total-futuro').hidden = !ateMes;
+    if (ateMes) {
+      const v = total + d3.sum(cs, r => futC.get(r.conta) || 0);
+      $('total-futuro').replaceChildren(el('span', '', 'Até ao fim de ' + mesLongo(ateMes).replace(' ', ' de ')), el('b', '', eur(v)));
+    }
     const comLim = cs.filter(r => r.limite > 0);
     $('total-limite').hidden = !comLim.length;
     if (comLim.length) $('total-limite').textContent = comLim.map(r => r.conta + ': ainda podes usar ' + eur(Math.max(0, r.disponivel)) + (r.usado > 0 ? ' (já usaste ' + eur(r.usado) + ' dos ' + eur(r.limite) + ' do descoberto)' : ' (descoberto por usar)')).join(' · ');
@@ -929,6 +937,10 @@
       } else {
         const v = el('div', 'tile-val', eur(r.saldo)); if (r.saldo < 0) v.style.color = 'var(--neg)';
         b.append(ic, el('div', 'tile-name', r.conta), v, el('div', 'tile-nota' + (r.acerto ? ' ok' : ''), nota));
+      }
+      if (futC.has(r.conta)) {
+        const v = r.saldo + futC.get(r.conta), f = el('div', 'tile-fut'), n = el('b', v < 0 ? 'neg' : '', eur(v));
+        f.append(el('span', '', (r.limite > 0 ? 'Saldo até ' : 'Até ') + nomeMes(S.fut.filter(x => x.conta === r.conta).map(x => x.mes).sort().pop())), n); b.append(f);
       }
       const e = el('button', 'tile-edit'); e.type = 'button'; e.setAttribute('aria-label', 'Acertar saldo de ' + r.conta);
       e.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
