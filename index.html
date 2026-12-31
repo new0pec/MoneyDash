@@ -70,7 +70,7 @@ main.ios .card.glass,main.ios .sec-wrap .glass,#tv-total,.tv-list,.tv-distbox{-w
 .card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .card-head h2,.sec-title{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
 .hint{margin:0;font-size:13px;color:var(--muted)}
-.chart{position:relative;min-height:240px}
+.chart{position:relative;min-height:240px;overflow-x:clip}
 .chart svg text{fill:var(--muted);font-size:12px;font-family:inherit}
 .chart .grid line{stroke:var(--line)}
 .chart .bar{cursor:pointer;transition:opacity .2s}
@@ -853,6 +853,34 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 @media (max-width:360px){.tabbar{right:78px}.tabbar button{padding:6px 1px;min-width:38px}.fab{right:10px}}
 /* em ecrãs muito estreitos os nomes do menu não cabem ao lado do +: aí ele volta a ficar por cima */
 @media (max-width:345px){.tabbar{right:10px}.fab{bottom:calc(max(env(safe-area-inset-bottom),18px) + 80px)}.ios{padding-bottom:calc(max(env(safe-area-inset-bottom),18px) + 160px)}.donut-wrap{flex-direction:column}.donut-leg{width:100%;flex:none}.controls{padding:6px;gap:4px}.per{padding:0 6px;font-size:13px}.per-conta{padding:0 9px;font-size:13px;max-width:30%}.mf-tipos button{font-size:13px;padding:0 2px}#f-hora{width:80px}}
+/* ===== computador: menu à esquerda e, com espaço, os últimos movimentos à direita ===== */
+.recentes,.fab-t{display:none}
+@media (min-width:1000px) and (min-height:480px){
+:root{--lado:216px;--rec:0px;--vao:20px;--fora:max(20px,calc((100vw - 1440px) / 2))}
+body:not(.sem-dados) .ios{padding:20px calc(var(--fora) + var(--rec)) 40px calc(var(--fora) + var(--lado) + var(--vao))}
+.tabbar{box-sizing:border-box;left:var(--fora);right:auto;top:20px;bottom:auto;width:var(--lado);max-width:none;height:404px;margin:0;padding:16px 12px;flex-direction:column;align-items:stretch;gap:4px;border-radius:26px}
+.tabbar::before{content:'Saldo';flex:0 0 48px;padding:0 12px;font-size:24px;line-height:44px;font-weight:800;letter-spacing:-.02em;color:var(--fg)}
+.tabbar button{flex:0 0 48px;height:48px;min-height:48px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;border-radius:16px;font-size:15px}
+.tabbar button:hover{background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.tabbar button[aria-selected="true"]{background:color-mix(in srgb,var(--ac) 15%,var(--panel));box-shadow:none}
+.tabbar button[aria-selected="true"] svg{transform:none}
+.tabbar svg{width:22px;height:22px;flex:none;filter:none}
+.fab{left:calc(var(--fora) + 12px);right:auto;top:360px;bottom:auto;width:calc(var(--lado) - 24px);height:48px;border-radius:16px;z-index:16;display:flex;align-items:center;justify-content:center;gap:8px;font-size:24px;box-shadow:none}
+.fab[hidden]{display:none}
+.fab:hover{background:color-mix(in srgb,var(--ac) 88%,#000)}
+.fab-t{display:inline;font-size:15px;font-weight:700}
+.toast{bottom:28px}
+.cal-d{aspect-ratio:auto!important;height:52px;min-height:0}
+#soma :has(>.scard){grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important}
+.hsoma.on{bottom:20px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.ed-barra{left:calc(var(--fora) + var(--lado) + var(--vao));right:calc(var(--fora) + var(--rec))}
+}
+@media (min-width:1240px) and (min-height:480px){
+body:not(.tab-movimentos){--rec:340px}
+body:not(.tab-movimentos):not(.sem-dados) .recentes{display:block;position:fixed;box-sizing:border-box;top:20px;right:var(--fora);width:320px;max-height:calc(100vh - 40px);margin:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;z-index:14}
+.recentes .txhead:first-child{padding-top:4px}
+}
 </style>
 </head>
 <body>
@@ -1080,7 +1108,11 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
   <button type="button" role="tab" data-ir="movimentos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span>Movimentos</span></button>
   <button type="button" role="tab" data-ir="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Ajustes</span></button>
 </nav>
-<button type="button" class="fab" id="fab" aria-label="Adicionar movimento" hidden>+</button>
+<button type="button" class="fab" id="fab" aria-label="Adicionar movimento" hidden>+<span class="fab-t" aria-hidden="true">Movimento</span></button>
+<aside class="recentes card" id="recentes" aria-labelledby="rec-t">
+  <div class="card-head"><h2 id="rec-t">Últimos movimentos</h2><button type="button" class="link" id="rec-todos" aria-label="Ver todos os movimentos">Ver todos</button></div>
+  <ul class="txlist" id="rec-lista"></ul>
+</aside>
 
 
 <div class="sheet-wrap" id="sh-form" hidden>
@@ -1407,6 +1439,6 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800412"></script>
+<script src="app.js?v=1796800413"></script>
 </body>
 </html>

@@ -431,7 +431,7 @@
     sel.value = S.conta; $('conta-txt').textContent = S.conta || 'Contas'; $('per-conta').classList.toggle('on', !!S.conta);
 
     // Cada cartão desenha-se à parte: um erro num deles não deixa a app em branco
-    const passos = [drawBars, drawGroups, drawSoma, drawCats, () => drawTiles(cs), drawList, drawRapido, drawFixos,
+    const passos = [drawBars, drawGroups, drawSoma, drawCats, () => drawTiles(cs), drawList, drawRecentes, drawRapido, drawFixos,
       drawPrevisao, drawSemTag, drawMetas, drawKpis, drawDonut, drawAnos, verificaAvisos, drawCalendario,
       () => { if ($('pg-q').value) pesquisaGlobal($('pg-q').value); }, drawListas];
     for (const f of passos) { try { f(); } catch (e) { console.error('Erro ao desenhar', f.name || '', e); } }
@@ -1491,6 +1491,32 @@
   $('pg-q').addEventListener('focus', e => { if (e.target.value) pesquisaGlobal(e.target.value); });
   aplicaTab();
 
+  // uma linha de movimento, usada na lista e no painel dos últimos movimentos
+  function linhaMov(r) {
+    const li = el('li', 'tx-wrap'), row = el('div', 'tx'), mid = el('div'); mid.style.minWidth = '0';
+    mid.append(el('div', 'tx-t', r.categoria), el('div', 'tx-s', [r.manual ? (r.serie ? 'Manual · repete' : 'Manual') : '', (r.tags || []).map(t => '#' + t).join(' '), r.conta].filter(Boolean).join(' · ')));
+    const ti = el('div', 'tx-ico', ico(r.categoria)); ti.style.background = gcol(r.grupo); aplicaCapa(ti, r.categoria);
+    row.append(ti, mid, el('div', 'tx-v' + (r.tipo === 'Transferência' ? ' mov' : r.montante > 0 ? ' pos' : ''), (r.montante > 0 ? '+' : '') + eur(r.montante)));
+    const act = el('div', 'tx-act');
+    const bR = el('button', 'a-rep', 'Repetir'); bR.type = 'button'; bR.onclick = () => repetir(r);
+    const bE = el('button', 'a-edit', 'Editar'); bE.type = 'button'; bE.onclick = () => abrirForm(r, !r.manual);
+    act.append(bR, bE);
+    if (r.manual) { const bD = el('button', 'a-del', 'Apagar'); bD.type = 'button'; bD.onclick = () => apagarMov(r.id); act.append(bD); li.classList.add('tres'); }
+    li.append(row, act); ligarDeslizar(li, row);
+    return li;
+  }
+  const dataLonga = s => { const [y, m, dd] = s.split('-'); return (+dd) + ' de ' + MES[+m - 1] + ' ' + y; };
+  // computador: os últimos movimentos ficam sempre à direita, sem filtros e sem os que têm data futura
+  function drawRecentes() {
+    const h = hoje(), rows = S.rows.filter(r => r.data <= h).sort(maisRecente).slice(0, 15), out = [];
+    let last = '';
+    for (const r of rows) { if (r.data !== last) { out.push(el('li', 'txhead', dataLonga(r.data))); last = r.data; } out.push(linhaMov(r)); }
+    $('rec-lista').replaceChildren(...(out.length ? out : [el('li', 'empty', 'Ainda não há movimentos.')]));
+  }
+  $('rec-todos').addEventListener('click', () => {
+    $('search').value = ''; set({ mes: '', ano: '', conta: '', grupo: '', categoria: '', q: '', tag: '', lista: '' });
+    irPara('movimentos');
+  });
   // a lista mostra os movimentos aos poucos; ao mudar um filtro volta ao princípio
   const LISTA_PASSO = 150; let listaN = LISTA_PASSO, listaFiltro = null;
   function drawList() {
@@ -1511,20 +1537,9 @@
     });
     if (!rows.length) { $('lista').replaceChildren(el('li', 'empty', 'Nenhum movimento encontrado.')); return; }
     let last = '';
-    const fmtD = s => { const [y, m, dd] = s.split('-'); return (+dd) + ' de ' + MES[+m - 1] + ' ' + y; };
     const linhas = (de, ate) => { const out = []; for (const r of rows.slice(de, ate)) {
-      if (r.data !== last) { out.push(el('li', 'txhead', fmtD(r.data))); last = r.data; }
-      const li = el('li', 'tx-wrap'), row = el('div', 'tx'), mid = el('div'); mid.style.minWidth = '0';
-      mid.append(el('div', 'tx-t', r.categoria), el('div', 'tx-s', [r.manual ? (r.serie ? 'Manual · repete' : 'Manual') : '', (r.tags || []).map(t => '#' + t).join(' '), r.conta].filter(Boolean).join(' · ')));
-      const ti = el('div', 'tx-ico', ico(r.categoria)); ti.style.background = gcol(r.grupo); aplicaCapa(ti, r.categoria);
-      row.append(ti, mid, el('div', 'tx-v' + (r.tipo === 'Transferência' ? ' mov' : r.montante > 0 ? ' pos' : ''), (r.montante > 0 ? '+' : '') + eur(r.montante)));
-      const act = el('div', 'tx-act');
-      const bR = el('button', 'a-rep', 'Repetir'); bR.type = 'button'; bR.onclick = () => repetir(r);
-      const bE = el('button', 'a-edit', 'Editar'); bE.type = 'button'; bE.onclick = () => abrirForm(r, !r.manual);
-      act.append(bR, bE);
-      if (r.manual) { const bD = el('button', 'a-del', 'Apagar'); bD.type = 'button'; bD.onclick = () => apagarMov(r.id); act.append(bD); li.classList.add('tres'); }
-      li.append(row, act); ligarDeslizar(li, row);
-      out.push(li);
+      if (r.data !== last) { out.push(el('li', 'txhead', dataLonga(r.data))); last = r.data; }
+      out.push(linhaMov(r));
     } return out; };
     const mais = () => {
       if (rows.length <= listaN) return [];
