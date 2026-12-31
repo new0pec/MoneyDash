@@ -358,7 +358,9 @@
     if (S.ano) return S.rows.concat(S.fut);
     return S.mes > mA ? S.rows.concat(S.fut.filter(r => r.mes <= S.mes)) : S.rows;
   });
-  const rowsNav = () => (S.mes || S.ano ? S.rows.concat(S.fut) : S.rows);
+  // todos os movimentos, também os de meses que ainda não chegaram: para listas de escolha e vistas mês a mês
+  const rowsTodas = () => memo('todas', () => S.rows.concat(S.fut));
+  const rowsNav = () => (S.mes || S.ano ? rowsTodas() : S.rows);
   // mês a mostrar num ano: o mais recente que já chegou; num ano ainda por vir, o primeiro
   const mesPadrao = ms => { const mA = isoDia(new Date()).slice(0, 7); return ms.filter(m => m <= mA).pop() || ms[0] || ''; };
 
@@ -401,7 +403,7 @@
 
   function contas() {
     const m = d3.rollup(S.rows, v => d3.sum(v, r => r.montante), r => r.conta);
-    for (const c of M.contas.concat(Object.keys(M.saldos))) if (!m.has(c)) m.set(c, 0);
+    for (const c of M.contas.concat(Object.keys(M.saldos), S.fut.map(r => r.conta))) if (!m.has(c)) m.set(c, 0);
     const pos = c => { const i = ORDEM_CONTAS.findIndex(re => re.test(c)); return i < 0 ? 99 : i; };
     const ocultas = new Set(M.contasOcultas || []), ord = M.ordemContas || [];
     const posU = c => { const i = ord.indexOf(c); return i < 0 ? 1000 + pos(c) : i; };
@@ -461,9 +463,9 @@
   const anosEscolha = () => { const y = new Date().getFullYear(); return [...new Set(mesesComDados().map(m => m.slice(0, 4)).concat(String(y), String(y + 1)))].sort(); };
   const noPeriodo = r => (!S.mes || r.mes === S.mes) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (!S.conta || r.conta === S.conta);
   const nomeMes = m => mesCurto(m) + ' ' + m.slice(0, 4);
-  // com um mês escolhido as setas andam por meses, com um ano andam por anos; em «Tudo» a esquerda vai ao mês mais recente
+  // com um mês escolhido as setas andam por meses, com um ano andam por anos; em «Tudo» a esquerda vai ao mês mais recente e a direita ao primeiro mês seguinte
   function vizinhoPeriodo(d) {
-    if (!S.mes && !S.ano) { const ja = mesesDe(S.rows); return d < 0 && ja.length ? { mes: ja[ja.length - 1], ano: '' } : null; }
+    if (!S.mes && !S.ano) { const ja = mesesDe(S.rows), v = d < 0 ? ja[ja.length - 1] : mesesDe(S.fut)[0]; return v ? { mes: v, ano: '' } : null; }
     const ms = mesesComDados();
     const lista = S.mes ? ms : anosEscolha(), x = S.mes || S.ano;
     const v = d < 0 ? lista.filter(k => k < x).pop() : lista.find(k => k > x);
@@ -768,16 +770,16 @@
 
   // Valor de cada mês de uma soma guardada (segue o ano e a conta do topo, ignora o mês)
   function abrirSomaMeses(sm) {
-    const comT = rowsVis().filter(r => (!S.conta || r.conta === S.conta) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (r.ftags || []).some(t => sm.tags.includes(t)));
+    const comT = rowsTodas().filter(r => (!S.conta || r.conta === S.conta) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (r.ftags || []).some(t => sm.tags.includes(t)));
     if (temTransf(sm.tags)) return mesesMov(sm, comT);
     const rows = comT.filter(r => r.tipo !== 'Transferência');
     const m = new Map();
     for (const r of rows) { const o = m.get(r.mes) || { d: 0, rc: 0, n: 0 }; if (r.tipo === 'Despesa') o.d -= r.montante; else if (r.tipo === 'Receita') o.rc += r.montante; o.n++; m.set(r.mes, o); }
     const totD = d3.sum([...m.values()], o => o.d), totR = d3.sum([...m.values()], o => o.rc), ehRec = totR > 0 && totR >= totD;
     // todos os meses do período, mesmo sem movimentos
-    const todos = [...new Set(rowsVis().map(r => r.mes))].filter(x => !S.ano || x.slice(0, 4) === S.ano).sort();
+    const todos = [...new Set(rowsTodas().map(r => r.mes))].filter(x => !S.ano || x.slice(0, 4) === S.ano).sort();
     let meses = todos;
-    if (m.size) { const ks = [...m.keys()].sort(); meses = todos.filter(x => x >= ks[0]); }
+    if (m.size) { const ks = [...m.keys()].sort(); const mA = hoje().slice(0, 7), fim = ks[ks.length - 1]; meses = todos.filter(x => x >= ks[0] && (x <= mA || x <= fim)); }
     const val = k => { const o = m.get(k); return o ? (ehRec ? o.rc : o.d) : 0; };
     const max = d3.max(meses, val) || 1, comV = meses.filter(k => val(k) > 0);
     const varios = new Set(meses.map(k => k.slice(0, 4))).size > 1;
@@ -870,7 +872,7 @@
     $('so-title').textContent = sm ? 'Editar soma' : 'Guardar soma';
     $('so-nome').value = sm ? sm.nome : '';
     $('so-lim').value = sm && sm.limite ? String(sm.limite).replace('.', ',') : '';
-    const todas = [...new Set(S.rows.flatMap(r => r.ftags || []))].sort((a, b) => a.localeCompare(b, 'pt'));
+    const todas = [...new Set(rowsTodas().flatMap(r => r.ftags || []))].sort((a, b) => a.localeCompare(b, 'pt'));
     chipsMulti($('so-tags'), todas, SE.tags, '#', () => { $('so-cont').textContent = SE.tags.size ? '· ' + SE.tags.size + ' escolhidas' : ''; });
     // conta: a escolhida, a sugerida pelo nome ou nenhuma; no fim, a opção de criar uma conta que ainda não está na app
     SE.auto = sm ? contaAuto(sm) : null;
@@ -943,7 +945,7 @@
   $('ver-ocultas').addEventListener('click', () => { VER_OCULTAS = !VER_OCULTAS; render(); });
   // Gerir contas: esconder, ordenar, apagar as criadas na app
   function desenhaGc() {
-    const cs = contas(), temMov = c => S.rows.some(r => r.conta === c && !r.manual);
+    const cs = contas(), temMov = c => rowsTodas().some(r => r.conta === c && !r.manual);
     $('gc-lista').replaceChildren(...cs.map((r, i) => {
       const row = el('div', 'gc-row'), ic = el('span', 'rq-ico', ico(r.conta)); ic.style.background = COLORS[i % COLORS.length]; aplicaCapa(ic, 'conta:' + r.conta);
       const t = el('span', 'rq-t'); t.append(el('b', '', r.conta), el('small', '', eur(r.saldo) + (r.oculta ? ' · escondida' : '')));
@@ -1147,7 +1149,7 @@
     mv.append(ic, t, el('b', 'fx-v' + (r.montante > 0 ? ' pv-bom' : ''), (r.montante > 0 ? '+' : '') + eur(r.montante)));
     // sugestões: hashtags usadas no mesmo comerciante, depois as mais usadas
     const cnt = new Map(), glob = new Map();
-    for (const x of S.rows) for (const tg of x.ftags || []) { glob.set(tg, (glob.get(tg) || 0) + 1); if (x.categoria === r.categoria) cnt.set(tg, (cnt.get(tg) || 0) + 1); }
+    for (const x of rowsTodas()) for (const tg of x.ftags || []) { glob.set(tg, (glob.get(tg) || 0) + 1); if (x.categoria === r.categoria) cnt.set(tg, (cnt.get(tg) || 0) + 1); }
     const sug = [...cnt].sort((a, b) => b[1] - a[1]).map(x => x[0]);
     for (const [tg] of [...glob].sort((a, b) => b[1] - a[1])) { if (sug.length >= 8) break; if (!sug.includes(tg)) sug.push(tg); }
     const chips = el('div', 'lchips wrap'), q = $('ar-q');
@@ -1375,24 +1377,27 @@
   // ---------- Comparar anos ----------
   (() => { const s2 = $('anos-mes'); s2.replaceChildren(el('option', '', 'Ano inteiro'), ...MES.map((m, i) => { const o = el('option', '', m[0].toUpperCase() + m.slice(1)); o.value = pad2(i + 1); return o; })); s2.options[0].value = ''; s2.onchange = drawAnos; })();
   function drawAnos() {
-    const mm = $('anos-mes').value, anos = [...new Set(S.rows.map(r => r.mes.slice(0, 4)))].sort();
-    const base = S.rows.filter(r => (!S.conta || r.conta === S.conta) && (!mm || r.mes.slice(5, 7) === mm));
+    // este cartão tem o seu próprio mês e mostra todos os anos, incluindo os meses que ainda não chegaram
+    const todos = rowsTodas(), mm = $('anos-mes').value, anos = [...new Set(todos.map(r => r.mes.slice(0, 4)))].sort();
+    const base = todos.filter(r => (!S.conta || r.conta === S.conta) && (!mm || r.mes.slice(5, 7) === mm));
     const por = d3.group(base, r => r.mes.slice(0, 4));
     const linhas = [['Receitas', rs => d3.sum(rs, r => r.tipo === 'Receita' ? r.montante : 0), 1], ['Despesas', rs => -d3.sum(rs, r => r.tipo === 'Despesa' ? r.montante : 0), 0]];
     const somaF = sm => rs => valorSoma(sm.tags, rs).v;
-    const ultAno = por.get(anos[anos.length - 1]) || [];
-    // somas guardadas do maior para o menor valor (no ano mais recente)
-    (M.somas || []).map(sm => [sm.nome, somaF(sm), 0, somaF(sm)(ultAno)]).sort((a, b) => b[3] - a[3]).forEach(l => linhas.push(l.slice(0, 3)));
+    const ult2 = anos.slice(-2).map(a => por.get(a) || []);
+    // um ano ainda a decorrer contra um ano inteiro não se compara: a diferença só aparece mês a mês
+    const aMeio = !mm && anos[anos.length - 1] >= String(new Date().getFullYear()), semMes = mm && anos.length > 1 && !(por.get(anos[anos.length - 1]) || []).length, comDif = anos.length > 1 && !aMeio && !semMes;
+    // somas guardadas do maior para o menor valor (nos dois anos mais recentes)
+    (M.somas || []).map(sm => [sm.nome, somaF(sm), 0, Math.max(...ult2.map(somaF(sm)), 0)]).sort((a, b) => b[3] - a[3]).forEach(l => linhas.push(l.slice(0, 3)));
     const tb = el('table', 'anos-t'), th = el('tr'); th.append(el('th', '', ''), ...anos.map(a => el('th', '', a)));
-    if (anos.length > 1) th.append(el('th', '', 'Diferença'));
+    if (comDif) th.append(el('th', '', 'Diferença'));
     tb.append(th);
     for (const [nome, f, maisBom] of linhas) {
       const vs = anos.map(a => f(por.get(a) || [])); if (!vs.some(Boolean)) continue;
       const tr = el('tr'); tr.append(el('td', '', nome), ...vs.map(v => el('td', '', v ? eur0(v) : '—')));
-      if (anos.length > 1) { const d = vs[vs.length - 1] - vs[vs.length - 2], bom = maisBom ? d >= 0 : d <= 0; const td = el('td', '', (d > 0 ? '+' : d < 0 ? '−' : '') + eur0(Math.abs(d))); td.style.color = Math.abs(d) < 1 ? '' : bom ? 'var(--pos)' : 'var(--neg)'; tr.append(td); }
+      if (comDif) { const d = vs[vs.length - 1] - vs[vs.length - 2], bom = maisBom ? d >= 0 : d <= 0; const td = el('td', '', (d > 0 ? '+' : d < 0 ? '−' : '') + eur0(Math.abs(d))); td.style.color = Math.abs(d) < 1 ? '' : bom ? 'var(--pos)' : 'var(--neg)'; tr.append(td); }
       tb.append(tr);
     }
-    $('anos').replaceChildren(tb, ...(anos.length < 2 ? [el('p', 'hint', 'Por agora só há dados de ' + (anos[0] || 'um ano') + '. Quando chegarem dados de outro ano, aparecem aqui lado a lado.')] : []));
+    $('anos').replaceChildren(tb, ...(anos.length < 2 ? [el('p', 'hint', 'Por agora só há dados de ' + (anos[0] || 'um ano') + '. Quando chegarem dados de outro ano, aparecem aqui lado a lado.')] : aMeio ? [el('p', 'hint', 'O ano de ' + anos[anos.length - 1] + ' ainda não está completo. Escolhe um mês para veres a diferença.')] : semMes ? [el('p', 'hint', 'Ainda não há movimentos de ' + MES[+mm - 1] + ' de ' + anos[anos.length - 1] + '.')] : []));
   }
 
   // ---------- Avisos de orçamento ----------
@@ -1684,7 +1689,7 @@
   const novoId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const posC = c => { const i = ORDEM_CONTAS.findIndex(re => re.test(c)); return i < 0 ? 99 : i; };
   const listaContas = () => [...new Set(contas().map(c => c.conta).concat(M.contas))].sort((a, b) => posC(a) - posC(b) || a.localeCompare(b, 'pt'));
-  const listaCats = () => [...new Set(S.rows.filter(r => r.tipo !== 'Transferência').map(r => r.categoria).concat(M.comerciantes || []))].sort((a, b) => a.localeCompare(b, 'pt'));
+  const listaCats = () => [...new Set(rowsTodas().filter(r => r.tipo !== 'Transferência').map(r => r.categoria).concat(M.comerciantes || []))].sort((a, b) => a.localeCompare(b, 'pt'));
 
   let toastT;
   function toastAcao(msg, rotulo, fn) {
@@ -1996,7 +2001,7 @@
   const abrev = s => { const w = String(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean); return w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : (w[0] || '?').slice(0, 2).replace(/^./, c => c.toUpperCase()); };
   function calcFaixa() {
     const tipo = F.tipo === 'Receita' ? 'Receita' : 'Despesa', cont = new Map();
-    for (const r of S.rows) if (r.tipo === tipo || (F.tipo === 'Transferência' && r.tipo === 'Transferência')) cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
+    for (const r of rowsTodas()) if (r.tipo === tipo || (F.tipo === 'Transferência' && r.tipo === 'Transferência')) cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
     let cats = [...cont].sort((a, b) => b[1] - a[1]).map(x => x[0]);
     if (F.categoria && !cats.includes(F.categoria)) cats.unshift(F.categoria);
     $('c-strip').replaceChildren(...cats.map(c => {
@@ -2499,7 +2504,7 @@
 
   // Lista de categorias para escolher capa
   function abrirCapas() {
-    const cont = new Map(); for (const r of S.rows) if (r.tipo !== 'Transferência') cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
+    const cont = new Map(); for (const r of rowsTodas()) if (r.tipo !== 'Transferência') cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
     const cats = [...cont].sort((a, b) => b[1] - a[1]).map(x => x[0]).concat((M.comerciantes || []).filter(c => !cont.has(c)));
     const linhaConta = c => {
       const b = el('button', 'mf-row'), k = 'conta:' + c; b.type = 'button';
@@ -2655,7 +2660,7 @@
   function abrirComerciantes() {
     const q = $('cm-nome').value.trim().replace(/\s+/g, ' '), qn = semAcento(q);
     const tcs = new Set(M.transfCats || []);
-    const cont = new Map(); for (const r of S.rows) if (r.tipo !== 'Transferência' || tcs.has(r.categoria)) cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
+    const cont = new Map(); for (const r of rowsTodas()) if (r.tipo !== 'Transferência' || tcs.has(r.categoria)) cont.set(r.categoria, (cont.get(r.categoria) || 0) + 1);
     const todos = [...new Set(listaCats().concat([...tcs]))].sort((a, b) => a.localeCompare(b, 'pt')), existe = !!q && todos.some(c => semAcento(c) === qn);
     $('cm-criar').disabled = !q || existe;
     $('cm-msg').textContent = existe ? 'Já existe uma categoria com esse nome.' : '';
@@ -2714,7 +2719,7 @@
   function abrirCm1(c) {
     CM1 = c;
     const eTc = (M.transfCats || []).includes(c);
-    const cont = S.rows.filter(r => r.categoria === c && (r.tipo !== 'Transferência' || eTc)).length;
+    const cont = rowsTodas().filter(r => r.categoria === c && (r.tipo !== 'Transferência' || eTc)).length;
     $('cm1-transf').checked = eTc;
     const ic = $('cm1-ico'); ic.className = 'mf-ico cm1-ico'; ic.textContent = ico(c); ic.style.background = gcol(grupoDe(c, '', 'Despesa')); aplicaCapa(ic, c);
     $('cm1-nome').textContent = c; $('cm1-n').textContent = cont ? cont + (cont === 1 ? ' movimento' : ' movimentos') : 'Sem movimentos';
@@ -2771,7 +2776,7 @@
   const passaFiltro = r => (!S.multi.length || (r.ftags || []).some(t => S.multi.includes(t))) && (!S.tag || (r.tags || []).includes(S.tag)) && passaLista(r, listaAtiva());
   function todasTags() {
     const cont = new Map();
-    for (const r of S.rows) for (const t of r.tags || []) cont.set(t, (cont.get(t) || 0) + 1);
+    for (const r of rowsTodas()) for (const t of r.tags || []) cont.set(t, (cont.get(t) || 0) + 1);
     for (const ts of Object.values(M.regras || {})) for (const t of ts) if (!cont.has(limpaTag(t))) cont.set(limpaTag(t), 0);
     return [...cont].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt')).map(x => x[0]);
   }
