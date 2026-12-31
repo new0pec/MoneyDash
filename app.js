@@ -225,7 +225,8 @@
   }
 
   // ---------- Estado e cálculos ----------
-  const S = { rows: [], fut: [], meta: null, ano: '', mes: '', conta: '', grupo: '', categoria: '', q: '', tag: '', lista: '', multi: [] };
+  // a app abre no mês atual
+  const S = { rows: [], fut: [], meta: null, ano: '', mes: isoDia(new Date()).slice(0, 7), conta: '', grupo: '', categoria: '', q: '', tag: '', lista: '', multi: [] };
   let drawnBars = false;
   // cálculos repetidos guardados até à próxima mudança de dados ou de filtros
   let MEMO = {};
@@ -237,7 +238,7 @@
   const MAN_KEY = 'saldo.manuais';
   const normaliza = o => {
     o = o && typeof o === 'object' ? o : {};
-    return { versao: 1, movimentos: Array.isArray(o.movimentos) ? o.movimentos : [], grupos: o.grupos && typeof o.grupos === 'object' ? o.grupos : {}, contas: Array.isArray(o.contas) ? o.contas : [], saldos: o.saldos && typeof o.saldos === 'object' ? o.saldos : {}, capas: o.capas && typeof o.capas === 'object' ? o.capas : {}, limites: o.limites && typeof o.limites === 'object' ? o.limites : {}, regras: o.regras && typeof o.regras === 'object' ? o.regras : {}, listas: Array.isArray(o.listas) ? o.listas : [], somas: Array.isArray(o.somas) ? o.somas : [], contasOcultas: Array.isArray(o.contasOcultas) ? o.contasOcultas : [], ordemContas: Array.isArray(o.ordemContas) ? o.ordemContas : [], metas: Array.isArray(o.metas) ? o.metas : [], tagsMov: o.tagsMov && typeof o.tagsMov === 'object' ? o.tagsMov : {}, fixosOff: Array.isArray(o.fixosOff) ? o.fixosOff : [], comerciantes: Array.isArray(o.comerciantes) ? o.comerciantes : [], transfCats: Array.isArray(o.transfCats) ? o.transfCats.filter(x => typeof x === 'string') : [] };
+    return { versao: 1, movimentos: Array.isArray(o.movimentos) ? o.movimentos : [], grupos: o.grupos && typeof o.grupos === 'object' ? o.grupos : {}, contas: Array.isArray(o.contas) ? o.contas : [], saldos: o.saldos && typeof o.saldos === 'object' ? o.saldos : {}, capas: o.capas && typeof o.capas === 'object' ? o.capas : {}, limites: o.limites && typeof o.limites === 'object' ? o.limites : {}, regras: o.regras && typeof o.regras === 'object' ? o.regras : {}, listas: Array.isArray(o.listas) ? o.listas : [], somas: Array.isArray(o.somas) ? o.somas : [], contasOcultas: Array.isArray(o.contasOcultas) ? o.contasOcultas : [], ordemContas: Array.isArray(o.ordemContas) ? o.ordemContas : [], metas: Array.isArray(o.metas) ? o.metas : [], tagsMov: o.tagsMov && typeof o.tagsMov === 'object' ? o.tagsMov : {}, fixosOff: Array.isArray(o.fixosOff) ? o.fixosOff : [], comerciantes: Array.isArray(o.comerciantes) ? o.comerciantes : [], transfCats: Array.isArray(o.transfCats) ? o.transfCats.filter(x => typeof x === 'string') : [], contaInicial: typeof o.contaInicial === 'string' ? o.contaInicial : '' };
   };
   function migraNomes(o) {
     o.movimentos.forEach(m => { if (m) m.conta = nomeConta(m.conta); });
@@ -418,11 +419,19 @@
   function contasAtivas() { return memo('ativas', () => contas().filter(c => !c.oculta));
   }
 
-  const set = patch => { if (('tag' in patch || 'lista' in patch) && !('multi' in patch)) patch.multi = []; Object.assign(S, patch); render(); };
+  // conta escolhida em Ajustes para abrir a app; aplica-se uma vez, assim que houver dados, e nunca por cima de uma escolha tua
+  let contaPorAplicar = true;
+  function aplicaContaInicial() {
+    if (!contaPorAplicar || !M.contaInicial || !S.rows.length) return;
+    if (contas().some(c => c.conta === M.contaInicial && !c.oculta)) { S.conta = M.contaInicial; contaPorAplicar = false; }
+  }
+  const set = patch => { if ('conta' in patch) contaPorAplicar = false; if (('tag' in patch || 'lista' in patch) && !('multi' in patch)) patch.multi = []; Object.assign(S, patch); render(); };
 
   // ---------- Desenho ----------
   function render() {
     MEMO = {};
+    aplicaContaInicial();
+    $('conta-ini-sub').textContent = M.contaInicial || 'Todas as contas';
     const has = S.rows.length > 0 || (modoLocal() && temDados());
     $('app').hidden = !has; $('onboard').hidden = has;
     $('onboard-dbx').hidden = modoLocal(); $('onboard-local').hidden = !modoLocal();
@@ -1040,17 +1049,18 @@
   function pesquisaGlobal(q) {
     const box = $('pg-res'), k = semAc(q.trim());
     if (!k) { box.hidden = true; box.replaceChildren(); return; }
-    const rows = rowsPeriodo(), res = [];
+    // procura em todos os meses e contas, seja qual for o filtro do topo
+    const rows = S.rows.filter(r => r.tipo !== 'Transferência'), res = [], semFiltros = { mes: '', ano: '', conta: '', grupo: '' };
     const tagT = new Map(), catT = new Map();
     for (const r of rows) {
       for (const t of r.ftags || []) if (semAc(t).includes(k)) { const o = tagT.get(t) || { d: 0, rc: 0 }; if (r.tipo === 'Despesa') o.d -= r.montante; else o.rc += r.montante; tagT.set(t, o); }
       if (semAc(r.categoria).includes(k)) { const o = catT.get(r.categoria) || { d: 0, rc: 0 }; if (r.tipo === 'Despesa') o.d -= r.montante; else o.rc += r.montante; catT.set(r.categoria, o); }
     }
-    for (const sm of M.somas || []) if (semAc(sm.nome).includes(k)) { const x = valorSoma(sm.tags, rowsPeriodoT()); res.push({ tipo: 'Soma', nome: sm.nome, v: (x.modo === 'rec' || (x.modo === 'mov' && x.v > 0) ? '+' : '') + eur(x.v), ir: () => abrirSomaMeses(sm) }); }
+    for (const sm of M.somas || []) if (semAc(sm.nome).includes(k)) { const x = valorSoma(sm.tags, S.rows); res.push({ tipo: 'Soma', nome: sm.nome, v: (x.modo === 'rec' || (x.modo === 'mov' && x.v > 0) ? '+' : '') + eur(x.v), ir: () => { set(semFiltros); abrirSomaMeses(sm); } }); }
     for (const c of contas()) if (semAc(c.conta).includes(k)) res.push({ tipo: 'Conta', nome: c.conta, v: 'saldo ' + eur(c.saldo), ir: () => verConta(c.conta) });
     const vt = o => o.d >= o.rc ? eur(o.d) : '+' + eur(o.rc);
-    [...tagT].sort((a, b) => (b[1].d + b[1].rc) - (a[1].d + a[1].rc)).slice(0, 6).forEach(([t, o]) => res.push({ tipo: 'Hashtag', nome: '#' + t, v: vt(o), ir: () => { set({ multi: [t], tag: '', lista: '', categoria: '' }); irPara('movimentos'); } }));
-    [...catT].sort((a, b) => (b[1].d + b[1].rc) - (a[1].d + a[1].rc)).slice(0, 6).forEach(([c, o]) => res.push({ tipo: 'Categoria', nome: c, v: vt(o), ir: () => { set({ categoria: c, multi: [], tag: '', lista: '' }); irPara('movimentos'); } }));
+    [...tagT].sort((a, b) => (b[1].d + b[1].rc) - (a[1].d + a[1].rc)).slice(0, 6).forEach(([t, o]) => res.push({ tipo: 'Hashtag', nome: '#' + t, v: vt(o), ir: () => { set({ ...semFiltros, multi: [t], tag: '', lista: '', categoria: '' }); irPara('movimentos'); } }));
+    [...catT].sort((a, b) => (b[1].d + b[1].rc) - (a[1].d + a[1].rc)).slice(0, 6).forEach(([c, o]) => res.push({ tipo: 'Categoria', nome: c, v: vt(o), ir: () => { set({ ...semFiltros, categoria: c, multi: [], tag: '', lista: '' }); irPara('movimentos'); } }));
     box.hidden = false;
     if (!res.length) { box.replaceChildren(el('p', 'pg-vazio', 'Nada encontrado.')); return; }
     box.replaceChildren(...res.map(x => {
@@ -1641,7 +1651,7 @@
   const INTERVALO = 2 * 60 * 1000;
   // se a app ficou aberta de um dia para o outro, volta a fazer as contas com a data nova
   let diaVisto = isoDia(new Date());
-  const novoDia = () => { const d = isoDia(new Date()); if (d === diaVisto) return; diaVisto = d; compose(); render(); };
+  const novoDia = () => { const d = isoDia(new Date()); if (d === diaVisto) return; if (S.mes === diaVisto.slice(0, 7)) S.mes = d.slice(0, 7); diaVisto = d; compose(); render(); };
   setInterval(() => { if (document.visibilityState === 'visible') { novoDia(); refresh(true); } }, INTERVALO);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') novoDia();
@@ -1936,6 +1946,9 @@
   $('f-conta-btn').addEventListener('click', () => pick({ titulo: 'Conta', atual: F.conta, criar: true,
     opcoes: listaContas().map((c, i) => ({ v: c, label: c, cor: COLORS[i % COLORS.length] })),
     fim: (v, nova) => { F.conta = v; if (nova && !M.contas.includes(v)) { M.contas.push(v); saveManuais('Conta ' + v + ' criada'); } } }));
+  $('conta-ini').addEventListener('click', () => pick({ titulo: 'Conta ao abrir', atual: M.contaInicial || '',
+    opcoes: [{ v: '', label: 'Todas as contas', cor: 'var(--ac)' }].concat(contas().filter(c => !c.oculta).map((c, i) => ({ v: c.conta, label: c.conta, cor: COLORS[i % COLORS.length] }))),
+    fim: v => { M.contaInicial = v; set({ conta: v }); saveManuais(v ? 'A app passa a abrir em ' + v : 'A app passa a abrir em todas as contas'); } }));
   $('f-cat-btn').addEventListener('click', () => pick({ titulo: 'Categoria', atual: F.categoria,
     opcoes: listaCats().map(c => ({ v: c, label: c, cor: gcol(grupoDe(c, '', F.tipo === 'Transferência' ? 'Despesa' : F.tipo)) })),
     novo: q => { fechar('sh-pick'); abrirNova(q, v => { F.categoria = v; fDesenha(); }); },
