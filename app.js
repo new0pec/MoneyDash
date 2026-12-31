@@ -419,19 +419,23 @@
   function contasAtivas() { return memo('ativas', () => contas().filter(c => !c.oculta));
   }
 
-  // conta escolhida em Ajustes para abrir a app; aplica-se uma vez, assim que houver dados, e nunca por cima de uma escolha tua
-  let contaPorAplicar = true;
-  function aplicaContaInicial() {
-    if (!contaPorAplicar || !M.contaInicial || !S.rows.length) return;
-    if (contas().some(c => c.conta === M.contaInicial && !c.oculta)) { S.conta = M.contaInicial; contaPorAplicar = false; }
+  // conta com que a app abre: a escolhida em Ajustes ('*' = todas) ou, sem escolha, a primeira da lista de contas com movimentos.
+  // Acompanha os dados e a ordem das contas até mudares a conta à mão
+  let contaMexida = false;
+  function contaDeAbertura() {
+    if (M.contaInicial === '*') return '';
+    const cs = contas().filter(c => !c.oculta), com = new Set(S.rows.map(r => r.conta));
+    const c = cs.find(c => c.conta === M.contaInicial) || cs.find(c => com.has(c.conta));
+    return c ? c.conta : '';
   }
-  const set = patch => { if ('conta' in patch) contaPorAplicar = false; if (('tag' in patch || 'lista' in patch) && !('multi' in patch)) patch.multi = []; Object.assign(S, patch); render(); };
+  const set = patch => { if ('conta' in patch) contaMexida = true; if (('tag' in patch || 'lista' in patch) && !('multi' in patch)) patch.multi = []; Object.assign(S, patch); render(); };
 
   // ---------- Desenho ----------
   function render() {
     MEMO = {};
-    aplicaContaInicial();
-    $('conta-ini-sub').textContent = M.contaInicial || 'Todas as contas';
+    const abre = contaDeAbertura();
+    if (!contaMexida) S.conta = abre;
+    $('conta-ini-sub').textContent = M.contaInicial === '*' || !abre ? 'Todas as contas' : abre + (M.contaInicial === abre ? '' : ' (a primeira da lista)');
     const has = S.rows.length > 0 || (modoLocal() && temDados());
     $('app').hidden = !has; $('onboard').hidden = has;
     $('onboard-dbx').hidden = modoLocal(); $('onboard-local').hidden = !modoLocal();
@@ -1947,8 +1951,8 @@
     opcoes: listaContas().map((c, i) => ({ v: c, label: c, cor: COLORS[i % COLORS.length] })),
     fim: (v, nova) => { F.conta = v; if (nova && !M.contas.includes(v)) { M.contas.push(v); saveManuais('Conta ' + v + ' criada'); } } }));
   $('conta-ini').addEventListener('click', () => pick({ titulo: 'Conta ao abrir', atual: M.contaInicial || '',
-    opcoes: [{ v: '', label: 'Todas as contas', cor: 'var(--ac)' }].concat(contas().filter(c => !c.oculta).map((c, i) => ({ v: c.conta, label: c.conta, cor: COLORS[i % COLORS.length] }))),
-    fim: v => { M.contaInicial = v; set({ conta: v }); saveManuais(v ? 'A app passa a abrir em ' + v : 'A app passa a abrir em todas as contas'); } }));
+    opcoes: [{ v: '', label: 'A primeira da lista', cor: 'var(--ac)' }, { v: '*', label: 'Todas as contas', cor: 'var(--ac)' }].concat(contas().filter(c => !c.oculta).map((c, i) => ({ v: c.conta, label: c.conta, cor: COLORS[i % COLORS.length] }))),
+    fim: v => { M.contaInicial = v; const c = contaDeAbertura(); set({ conta: c }); saveManuais('A app passa a abrir em ' + (c || 'todas as contas')); } }));
   $('f-cat-btn').addEventListener('click', () => pick({ titulo: 'Categoria', atual: F.categoria,
     opcoes: listaCats().map(c => ({ v: c, label: c, cor: gcol(grupoDe(c, '', F.tipo === 'Transferência' ? 'Despesa' : F.tipo)) })),
     novo: q => { fechar('sh-pick'); abrirNova(q, v => { F.categoria = v; fDesenha(); }); },
