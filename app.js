@@ -225,7 +225,7 @@
   }
 
   // ---------- Estado e cálculos ----------
-  const S = { rows: [], meta: null, ano: '', mes: '', conta: '', grupo: '', categoria: '', q: '', tag: '', lista: '', multi: [] };
+  const S = { rows: [], fut: [], meta: null, ano: '', mes: '', conta: '', grupo: '', categoria: '', q: '', tag: '', lista: '', multi: [] };
   let drawnBars = false;
   // cálculos repetidos guardados até à próxima mudança de dados ou de filtros
   let MEMO = {};
@@ -284,18 +284,21 @@
       tipo: m.tipo, grupo: grupoDe(m.categoria, m.etiquetas, m.tipo), manual: true, serie: !!m.repetir && m.repetir !== 'nunca' }))).map(passaTransf);
     // movimentos com data até ao fim deste mês contam já (como o "Saldo fim do mês" do MoneyStats);
     // os de meses seguintes (ex.: prestações agendadas) ficam de fora até chegar o mês
-    const ag = new Date(), fimMes = isoDia(new Date(ag.getFullYear(), ag.getMonth() + 1, 0, 12)), todos = base.concat(man), jaFeitos = todos.filter(r => r.data <= fimMes);
-    S.agendados = todos.length - jaFeitos.length;
+    const ag = new Date(), fimMes = isoDia(new Date(ag.getFullYear(), ag.getMonth() + 1, 0, 12)), todos = base.concat(man), jaFeitos = todos.filter(r => r.data <= fimMes), porVir = todos.filter(r => r.data > fimMes);
+    S.agendados = porVir.length;
     const vistos = new Map(), extra = M.tagsMov || {};
     // ord = posição no ficheiro (o MoneyStats exporta do mais antigo para o mais recente); os movimentos postos na app ficam depois
-    S.rows = jaFeitos.map((r, ord) => {
+    const completa = (r, ord) => {
       // chave estável para guardar hashtags postas na app (ideia 8)
       const kb = r.manual ? 'm:' + r.id + ':' + r.data : [r.data, r.conta, r.montante, r.categoria].join('|');
       const n = (vistos.get(kb) || 0) + 1; vistos.set(kb, n);
       const key = kb + '#' + n, mais = Array.isArray(extra[key]) ? extra[key] : [];
       const ft = [...new Set(String(r.etiquetas || '').split(',').map(t => t.replace(/^#+/, '').trim()).filter(Boolean).concat(mais))];
       return { ...r, ord, key, tags: [...new Set(tagsDe(r.etiquetas, r.categoria).concat(mais))], ftags: ft };
-    });
+    };
+    S.rows = jaFeitos.map(completa);
+    // os agendados só servem para os poderes ver ao escolher um mês ou ano futuro: nunca entram em saldos nem totais
+    S.fut = porVir.map((r, i) => ({ ...completa(r, jaFeitos.length + i), agendado: true }));
     if (S.lista && !listaAtiva()) S.lista = '';
   }
   const PEND_KEY = 'saldo.manuais.pendente';
@@ -424,6 +427,7 @@
     }
 
     drawPeriodo();
+    drawAgendados();
 
     // Contas (select)
     const cs = contas(), sel = $('conta');
@@ -441,12 +445,14 @@
   }
 
   // ---------- Período: setas e folha com os meses ----------
-  const mesesComDados = () => [...new Set(S.rows.filter(r => !S.conta || r.conta === S.conta).map(r => r.mes))].sort();
+  const mesesDe = rows => [...new Set(rows.filter(r => !S.conta || r.conta === S.conta).map(r => r.mes))].sort();
+  const mesesComDados = () => mesesDe(S.rows.concat(S.fut));
+  const noPeriodo = r => (!S.mes || r.mes === S.mes) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (!S.conta || r.conta === S.conta);
   const nomeMes = m => mesCurto(m) + ' ' + m.slice(0, 4);
   // com um mês escolhido as setas andam por meses, com um ano andam por anos; em «Tudo» a esquerda vai ao mês mais recente
   function vizinhoPeriodo(d) {
+    if (!S.mes && !S.ano) { const ja = mesesDe(S.rows); return d < 0 && ja.length ? { mes: ja[ja.length - 1], ano: '' } : null; }
     const ms = mesesComDados();
-    if (!S.mes && !S.ano) return d < 0 && ms.length ? { mes: ms[ms.length - 1], ano: '' } : null;
     const lista = S.mes ? ms : [...new Set(ms.map(m => m.slice(0, 4)))], x = S.mes || S.ano;
     const v = d < 0 ? lista.filter(k => k < x).pop() : lista.find(k => k > x);
     return v ? (S.mes ? { mes: v, ano: '' } : { mes: '', ano: v }) : null;
@@ -459,15 +465,24 @@
       b.setAttribute('aria-label', v ? (v.mes ? 'Ver ' + mesLongo(v.mes) : 'Ver o ano ' + v.ano) : 'Sem período ' + nome);
     }
   }
+  // aviso quando o mês ou ano escolhido tem movimentos agendados
+  function drawAgendados() {
+    const rows = S.mes || S.ano ? S.fut.filter(noPeriodo) : [], n = rows.length;
+    $('agendados').hidden = !n; if (!n) return;
+    const soma = t => d3.sum(rows, r => r.tipo === t ? Math.abs(r.montante) : 0), e = soma('Receita'), s = soma('Despesa');
+    $('ag-tit').textContent = n === 1 ? '1 movimento agendado' : n + ' movimentos agendados';
+    $('ag-txt').textContent = 'Entram ' + eur(e) + ' e saem ' + eur(s) + '. ' + (S.mes ? (n === 1 ? 'Só conta' : 'Só contam') + ' nos saldos e nos totais a partir de 1 de ' + mesLongo(S.mes).replace(' ', ' de ') + '.' : 'Cada um só conta nos saldos e nos totais quando chegar o seu mês.');
+  }
   let PE_ANO = '';
   function peDesenha() {
-    const ms = new Set(mesesComDados()), anos = [...new Set([...ms].map(m => m.slice(0, 4)))].sort(), i = anos.indexOf(PE_ANO);
+    const ja = new Set(mesesDe(S.rows)), ms = new Set(mesesComDados()), anos = [...new Set([...ms].map(m => m.slice(0, 4)))].sort(), i = anos.indexOf(PE_ANO);
     $('pe-ano').textContent = PE_ANO; $('pe-ant').disabled = i <= 0; $('pe-seg').disabled = i < 0 || i >= anos.length - 1;
     const marca = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
     marca($('pe-tudo'), !S.mes && !S.ano); marca($('pe-todo'), !S.mes && S.ano === PE_ANO); $('pe-todo').textContent = 'Ano todo de ' + PE_ANO;
     $('pe-g').replaceChildren(...MES.map((nome, n) => {
       const k = PE_ANO + '-' + String(n + 1).padStart(2, '0'), b = el('button', 'pe-m', nome[0].toUpperCase() + nome.slice(1)); b.type = 'button';
       marca(b, S.mes === k); b.disabled = !ms.has(k); if (b.disabled) b.title = 'Sem movimentos';
+      else if (!ja.has(k)) { b.classList.add('fut'); b.title = 'Agendado'; b.setAttribute('aria-label', nome + ', agendado'); }
       b.onclick = () => escolhePeriodo({ mes: k, ano: '' }); return b;
     }));
   }
@@ -1494,7 +1509,7 @@
   // uma linha de movimento, usada na lista e no painel dos últimos movimentos
   function linhaMov(r) {
     const li = el('li', 'tx-wrap'), row = el('div', 'tx'), mid = el('div'); mid.style.minWidth = '0';
-    mid.append(el('div', 'tx-t', r.categoria), el('div', 'tx-s', [r.manual ? (r.serie ? 'Manual · repete' : 'Manual') : '', (r.tags || []).map(t => '#' + t).join(' '), r.conta].filter(Boolean).join(' · ')));
+    mid.append(el('div', 'tx-t', r.categoria), el('div', 'tx-s', [r.agendado ? 'Agendado' : '', r.manual ? (r.serie ? 'Manual · repete' : 'Manual') : '', (r.tags || []).map(t => '#' + t).join(' '), r.conta].filter(Boolean).join(' · ')));
     const ti = el('div', 'tx-ico', ico(r.categoria)); ti.style.background = gcol(r.grupo); aplicaCapa(ti, r.categoria);
     row.append(ti, mid, el('div', 'tx-v' + (r.tipo === 'Transferência' ? ' mov' : r.montante > 0 ? ' pos' : ''), (r.montante > 0 ? '+' : '') + eur(r.montante)));
     const act = el('div', 'tx-act');
@@ -1502,6 +1517,7 @@
     const bE = el('button', 'a-edit', 'Editar'); bE.type = 'button'; bE.onclick = () => abrirForm(r, !r.manual);
     act.append(bR, bE);
     if (r.manual) { const bD = el('button', 'a-del', 'Apagar'); bD.type = 'button'; bD.onclick = () => apagarMov(r.id); act.append(bD); li.classList.add('tres'); }
+    if (r.agendado) li.classList.add('agendado');
     li.append(row, act); ligarDeslizar(li, row);
     return li;
   }
@@ -1513,6 +1529,7 @@
     for (const r of rows) { if (r.data !== last) { out.push(el('li', 'txhead', dataLonga(r.data))); last = r.data; } out.push(linhaMov(r)); }
     $('rec-lista').replaceChildren(...(out.length ? out : [el('li', 'empty', 'Ainda não há movimentos.')]));
   }
+  $('ag-ver').addEventListener('click', () => irPara('movimentos'));
   $('rec-todos').addEventListener('click', () => {
     $('search').value = ''; set({ mes: '', ano: '', conta: '', grupo: '', categoria: '', q: '', tag: '', lista: '' });
     irPara('movimentos');
@@ -1525,7 +1542,7 @@
     if (S.categoria) { const b = el('button', 'filter', S.categoria + '  ×'); b.type = 'button'; b.onclick = () => set({ categoria: '' }); chips.push(b); }
     fc.replaceChildren(...chips);
     const q = S.q.trim().toLowerCase();
-    let rows = S.rows.filter(r => (!S.mes || r.mes === S.mes) && (!S.ano || r.mes.slice(0, 4) === S.ano) && (!S.conta || r.conta === S.conta) && (!S.grupo || r.grupo === S.grupo) && (!S.categoria || r.categoria === S.categoria) && passaFiltro(r)
+    let rows = (S.mes || S.ano ? S.rows.concat(S.fut) : S.rows).filter(r => noPeriodo(r) && (!S.grupo || r.grupo === S.grupo) && (!S.categoria || r.categoria === S.categoria) && passaFiltro(r)
       && (!q || (r.categoria + ' ' + r.tags.map(t => '#' + t).join(' ') + ' ' + r.conta + ' ' + r.grupo).toLowerCase().includes(q)));
     rows = rows.slice().sort(maisRecente);
     const filtro = JSON.stringify([S.mes, S.ano, S.conta, S.grupo, S.categoria, S.tag, S.lista, S.multi, q]), mudou = listaFiltro !== null && filtro !== listaFiltro;
@@ -1567,7 +1584,7 @@
 
   function useData(res, cache) {
     S.base = parseExport(res.text); S.texto = res.text; compose();
-    const rows = S.rows; S.meta = { name: res.name, modified: res.modified, rev: res.rev, origem: res.origem };
+    const rows = S.rows.concat(S.fut); S.meta = { name: res.name, modified: res.modified, rev: res.rev, origem: res.origem };
     if (S.mes && !rows.some(r => r.mes === S.mes)) S.mes = '';
     if (S.ano && !rows.some(r => r.mes.startsWith(S.ano))) S.ano = '';
     if (cache) store.set(CFG.cache, JSON.stringify({ ...S.meta, text: res.text }));
@@ -1600,8 +1617,12 @@
 
   // Atualização automática de 2 em 2 minutos (só com a página visível) e ao voltar à página
   const INTERVALO = 2 * 60 * 1000;
-  setInterval(() => { if (document.visibilityState === 'visible') refresh(true); }, INTERVALO);
+  // se a app ficou aberta de um dia para o outro, volta a fazer as contas com a data nova
+  let diaVisto = isoDia(new Date());
+  const novoDia = () => { const d = isoDia(new Date()); if (d === diaVisto) return; diaVisto = d; compose(); render(); };
+  setInterval(() => { if (document.visibilityState === 'visible') { novoDia(); refresh(true); } }, INTERVALO);
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') novoDia();
     if (document.visibilityState === 'visible' && Date.now() - lastRefresh > INTERVALO) refresh(true);
   });
 
@@ -1642,7 +1663,7 @@
   $('refresh').onclick = () => refresh(false);
   $('conta').onchange = e => set({ conta: e.target.value });
   $('per-ant').onclick = () => mudaPeriodo(-1); $('per-seg').onclick = () => mudaPeriodo(1);
-  $('per').onclick = () => { const ms = mesesComDados(); PE_ANO = (S.mes || S.ano || ms[ms.length - 1] || hoje()).slice(0, 4); peDesenha(); abrir('sh-per'); };
+  $('per').onclick = () => { const ms = mesesDe(S.rows); PE_ANO = (S.mes || S.ano || ms[ms.length - 1] || hoje()).slice(0, 4); peDesenha(); abrir('sh-per'); };
   const peMuda = d => { const anos = [...new Set(mesesComDados().map(m => m.slice(0, 4)))], v = anos[anos.indexOf(PE_ANO) + d]; if (v) { PE_ANO = v; peDesenha(); } };
   $('pe-ant').onclick = () => peMuda(-1); $('pe-seg').onclick = () => peMuda(1);
   $('pe-tudo').onclick = () => escolhePeriodo({ mes: '', ano: '' }); $('pe-todo').onclick = () => escolhePeriodo({ mes: '', ano: PE_ANO });

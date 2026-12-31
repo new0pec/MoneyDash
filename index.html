@@ -812,6 +812,16 @@ html[data-esc=light] .tv-b-mud.up{color:#6ee7a0}html[data-esc=light] .tv-b-mud.d
 .chip,.lchip{min-height:36px}
 .controls{padding:8px;gap:6px;flex-wrap:nowrap}
 .c-cat{flex:0 0 72px!important;width:72px!important}.c-nome{padding:0}
+/* movimentos agendados para meses que ainda não chegaram */
+.agendados{display:flex;align-items:center;gap:14px;border-style:dashed}
+.agendados[hidden]{display:none}
+.agendados>div{flex:1;min-width:0}
+.agendados p{margin:3px 0 0;font-size:14px;line-height:1.4;color:var(--muted)}
+.agendados .link{flex:none;min-height:44px}
+body.tab-movimentos .agendados .link{display:none}
+@media (max-width:520px){.agendados{flex-direction:column;align-items:flex-start;gap:4px}}
+.pe-m.fut:not(.on){border:1.5px dashed color-mix(in srgb,var(--ac) 65%,transparent)}
+.agendado .tx-ico{outline:1.5px dashed var(--ac);outline-offset:2px}
 /* período: setas de mês, botão que abre os meses todos, e a conta */
 .per-n,.per,.per-conta,.pe-b,.pe-m{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 80%,transparent);color:var(--fg);font:inherit;font-size:14px;font-weight:600;min-height:44px;border-radius:999px;cursor:pointer;margin:0}
 .per-n{flex:0 0 44px;width:44px;padding:0;display:flex;align-items:center;justify-content:center;transition:transform .15s}
@@ -939,6 +949,11 @@ body:not(.tab-movimentos):not(.sem-dados) .recentes{display:block;position:fixed
       <button type="button" class="per" id="per" aria-haspopup="dialog"><span id="per-txt" aria-live="polite">Tudo</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <button type="button" class="per-n" id="per-seg"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <span class="per-conta" id="per-conta"><span id="conta-txt" aria-hidden="true">Contas</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="conta" aria-label="Conta"></select></span>
+    </div>
+
+    <div class="card agendados" id="agendados" data-tab="inicio gastos movimentos" role="status" hidden>
+      <div><b id="ag-tit"></b><p id="ag-txt"></p></div>
+      <button type="button" class="link" id="ag-ver">Ver movimentos</button>
     </div>
 
     <div class="painel-top" data-tab="inicio" data-fixo><button type="button" class="link ed-toggle" data-painel="inicio">Personalizar painel</button></div>
@@ -1439,6 +1454,6 @@ body:not(.tab-movimentos):not(.sem-dados) .recentes{display:block;position:fixed
 
 <input type="file" id="file" accept=".txt,.csv,text/plain,text/csv" hidden>
 
-<script src="app.js?v=1796800413"></script>
+<script src="app.js?v=1796800414"></script>
 </body>
 </html>
